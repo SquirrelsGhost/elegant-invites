@@ -1,0 +1,4 @@
+/.invite-port
+/data
+.env.local
+.env.*.local

@@ -1,0 +1,29 @@
+# dependencies
+/node_modules
+/.pnp
+.pnp.*
+
+# next.js & vercel
+/.next/
+/.vercel/
+/out/
+
+# production
+/build
+
+# local data & env
+/.invite-port/
+/data/*.json
+/data/*.jsonl
+.env
+.env.*
+!.env.example
+
+# debug & os
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+.DS_Store
+*.pem
+*.tsbuildinfo
+next-env.d.ts

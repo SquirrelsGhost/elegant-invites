@@ -1,0 +1,213 @@
+import { randomBytes } from "node:crypto";
+import { getPool } from "@/db";
+import { isReservedSlug } from "@/lib/inviteValidation";
+import { ensureInvitationsTable, mapInvitationRow, type InvitationRow } from "@/services/invites/invitationDbMapper";
+import { readLocalDevVault, writeLocalDevVault } from "@/services/sicherheit/localDevJsonStore";
+import type { CreateInvitationInput, InvitationRecord, PricingTierId, UpdateInvitationInput } from "@/types/invite.types";
+
+export class InvitationStore {
+  static async listByOwner(ownerUserId: string): Promise<InvitationRecord[]> {
+    const pool = getPool();
+    if (!pool) {
+      return Object.values(readLocalDevVault().invitations)
+        .filter((inv) => inv.ownerUserId === ownerUserId)
+        .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
+    }
+    await ensureInvitationsTable(pool);
+    const { rows } = await pool.query<InvitationRow>(
+      `SELECT * FROM ei_invitations WHERE owner_user_id = $1 ORDER BY updated_at DESC`,
+      [ownerUserId],
+    );
+    return rows.map(mapInvitationRow);
+  }
+
+  static async findBySlug(slug: string): Promise<InvitationRecord | null> {
+    const clean = slug.trim().toLowerCase();
+    const pool = getPool();
+    if (!pool) {
+      return Object.values(readLocalDevVault().invitations).find((inv) => inv.slug === clean) ?? null;
+    }
+    await ensureInvitationsTable(pool);
+    const { rows } = await pool.query<InvitationRow>(`SELECT * FROM ei_invitations WHERE slug = $1 LIMIT 1`, [clean]);
+    return rows[0] ? mapInvitationRow(rows[0]) : null;
+  }
+
+  static async findByIdForOwner(id: string, ownerUserId: string): Promise<InvitationRecord | null> {
+    const pool = getPool();
+    if (!pool) {
+      const vault = readLocalDevVault();
+      const rec = Object.hasOwn(vault.invitations, id) ? vault.invitations[id] : null;
+      return rec && rec.ownerUserId === ownerUserId ? rec : null;
+    }
+    await ensureInvitationsTable(pool);
+    const { rows } = await pool.query<InvitationRow>(
+      `SELECT * FROM ei_invitations WHERE id = $1 AND owner_user_id = $2 LIMIT 1`,
+      [id, ownerUserId],
+    );
+    return rows[0] ? mapInvitationRow(rows[0]) : null;
+  }
+
+  static async create(
+    ownerUserId: string,
+    input: CreateInvitationInput,
+  ): Promise<{ ok: true; record: InvitationRecord } | { ok: false; error: string; status: number }> {
+    if (isReservedSlug(input.slug)) return { ok: false, error: "URL slug is invalid or reserved.", status: 400 };
+    const now = new Date().toISOString();
+    const rec: InvitationRecord = {
+      id: `inv_${randomBytes(8).toString("hex")}`,
+      slug: input.slug,
+      ownerUserId,
+      templateSlug: input.templateSlug,
+      tier: input.tier ?? "essential",
+      title: input.title,
+      hostsLine: input.hostsLine,
+      headline: input.headline,
+      eventDateIso: input.eventDateIso,
+      dateLabel: input.dateLabel,
+      timeLabel: input.timeLabel,
+      venueName: input.venueName,
+      venueCity: input.venueCity,
+      venueAddress: input.venueAddress,
+      mapsUrl: input.mapsUrl,
+      dressCode: input.dressCode,
+      hostNote: input.hostNote,
+      monogram: input.monogram,
+      envelopeStyle: input.envelopeStyle,
+      schedule: input.schedule,
+      locale: input.locale,
+      secondaryLocale: input.secondaryLocale,
+      published: input.published === true,
+      whiteLabel: input.whiteLabel === true,
+      conciergeRequested: input.conciergeRequested === true,
+      createdAt: now,
+      updatedAt: now,
+    };
+
+    const pool = getPool();
+    if (!pool) {
+      const vault = readLocalDevVault();
+      if (Object.values(vault.invitations).some((v) => v.slug === rec.slug)) {
+        return { ok: false, error: "This invitation URL is already taken.", status: 409 };
+      }
+      writeLocalDevVault({ ...vault, invitations: { ...vault.invitations, [rec.id]: rec } });
+      return { ok: true, record: rec };
+    }
+
+    await ensureInvitationsTable(pool);
+    try {
+      const { rows } = await pool.query<InvitationRow>(
+        `INSERT INTO ei_invitations (
+          id, slug, owner_user_id, template_slug, tier, title, hosts_line, headline,
+          event_date, event_date_iso, time_label, venue_name, venue_city, venue_address,
+          maps_url, dress_code, host_note, monogram, envelope_style, schedule_json,
+          locale, secondary_locale, published, white_label, concierge_requested
+        ) VALUES (
+          $1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20::jsonb,$21,$22,$23,$24,$25
+        ) RETURNING *`,
+        [
+          rec.id, rec.slug, rec.ownerUserId, rec.templateSlug, rec.tier, rec.title, rec.hostsLine,
+          rec.headline, rec.dateLabel, rec.eventDateIso, rec.timeLabel, rec.venueName, rec.venueCity,
+          rec.venueAddress, rec.mapsUrl, rec.dressCode, rec.hostNote, rec.monogram, rec.envelopeStyle,
+          JSON.stringify(rec.schedule), rec.locale, rec.secondaryLocale, rec.published, rec.whiteLabel,
+          rec.conciergeRequested,
+        ],
+      );
+      return { ok: true, record: mapInvitationRow(rows[0]) };
+    } catch (error) {
+      const code = (error as { code?: string })?.code;
+      if (code === "23505") return { ok: false, error: "This invitation URL is already taken.", status: 409 };
+      throw error;
+    }
+  }
+
+  static async update(
+    id: string,
+    ownerUserId: string,
+    patch: UpdateInvitationInput,
+  ): Promise<{ ok: true; record: InvitationRecord } | { ok: false; error: string; status: number }> {
+    const existing = await InvitationStore.findByIdForOwner(id, ownerUserId);
+    if (!existing) return { ok: false, error: "Invitation not found.", status: 404 };
+    if (patch.slug && isReservedSlug(patch.slug)) return { ok: false, error: "URL slug is invalid or reserved.", status: 400 };
+
+    const merged: InvitationRecord = { ...existing, ...patch, updatedAt: new Date().toISOString() };
+    const pool = getPool();
+    if (!pool) {
+      const vault = readLocalDevVault();
+      if (patch.slug && Object.values(vault.invitations).some((v) => v.id !== id && v.slug === merged.slug)) {
+        return { ok: false, error: "This invitation URL is already taken.", status: 409 };
+      }
+      writeLocalDevVault({ ...vault, invitations: { ...vault.invitations, [id]: merged } });
+      return { ok: true, record: merged };
+    }
+
+    await ensureInvitationsTable(pool);
+    try {
+      const { rows } = await pool.query<InvitationRow>(
+        `UPDATE ei_invitations SET
+          slug = $3, template_slug = $4, tier = $5, title = $6, hosts_line = $7, headline = $8,
+          event_date = $9, event_date_iso = $10, time_label = $11, venue_name = $12, venue_city = $13,
+          venue_address = $14, maps_url = $15, dress_code = $16, host_note = $17, monogram = $18,
+          envelope_style = $19, schedule_json = $20::jsonb, locale = $21, secondary_locale = $22,
+          published = $23, white_label = $24, concierge_requested = $25, updated_at = now()
+         WHERE id = $1 AND owner_user_id = $2 RETURNING *`,
+        [
+          id, ownerUserId, merged.slug, merged.templateSlug, merged.tier, merged.title, merged.hostsLine,
+          merged.headline, merged.dateLabel, merged.eventDateIso, merged.timeLabel, merged.venueName,
+          merged.venueCity, merged.venueAddress, merged.mapsUrl, merged.dressCode, merged.hostNote,
+          merged.monogram, merged.envelopeStyle, JSON.stringify(merged.schedule), merged.locale,
+          merged.secondaryLocale, merged.published, merged.whiteLabel, merged.conciergeRequested,
+        ],
+      );
+      return rows[0] ? { ok: true, record: mapInvitationRow(rows[0]) } : { ok: false, error: "Not found.", status: 404 };
+    } catch (error) {
+      const code = (error as { code?: string })?.code;
+      if (code === "23505") return { ok: false, error: "This invitation URL is already taken.", status: 409 };
+      throw error;
+    }
+  }
+
+  static async publishByIdForOwner(id: string, ownerUserId: string, tier: PricingTierId): Promise<boolean> {
+    const res = await InvitationStore.update(id, ownerUserId, {
+      published: true,
+      tier,
+      ...(tier === "royal" ? { whiteLabel: true } : {}),
+    });
+    return res.ok;
+  }
+
+  static async unpublishById(id: string): Promise<boolean> {
+    const pool = getPool();
+    if (!pool) {
+      const vault = readLocalDevVault();
+      const rec = Object.hasOwn(vault.invitations, id) ? vault.invitations[id] : null;
+      if (!rec) return false;
+      writeLocalDevVault({
+        ...vault,
+        invitations: { ...vault.invitations, [id]: { ...rec, published: false, updatedAt: new Date().toISOString() } },
+      });
+      return true;
+    }
+    await ensureInvitationsTable(pool);
+    const res = await pool.query(
+      `UPDATE ei_invitations SET published = FALSE, updated_at = now() WHERE id = $1`,
+      [id],
+    );
+    return (res.rowCount ?? 0) > 0;
+  }
+
+  static async delete(id: string, ownerUserId: string): Promise<boolean> {
+    const pool = getPool();
+    if (!pool) {
+      const vault = readLocalDevVault();
+      const rec = Object.hasOwn(vault.invitations, id) ? vault.invitations[id] : null;
+      if (!rec || rec.ownerUserId !== ownerUserId) return false;
+      const nextInv = { ...vault.invitations };
+      delete nextInv[id];
+      writeLocalDevVault({ ...vault, invitations: nextInv });
+      return true;
+    }
+    await ensureInvitationsTable(pool);
+    const res = await pool.query(`DELETE FROM ei_invitations WHERE id = $1 AND owner_user_id = $2`, [id, ownerUserId]);
+    return (res.rowCount ?? 0) > 0;
+  }
+}

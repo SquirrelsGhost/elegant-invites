@@ -1,0 +1,137 @@
+import { getTemplateBySlug, TEMPLATES_CATALOG } from "@/data/templatesCatalog";
+import type { Locale } from "@/lib/localeCatalog";
+import type { InvitationRecord, InvitationTemplate, InviteExperienceData } from "@/types/invite.types";
+
+const DIACRITIC_MAP: Record<string, string> = {
+  ä: "ae", ö: "oe", ü: "ue", ß: "ss",
+  ğ: "g", ş: "s", ı: "i", İ: "i", ç: "c",
+};
+
+export function sanitizeSlug(raw: string): string {
+  const lowered = raw
+    .trim()
+    .toLowerCase()
+    .replace(/[äöüßğşıİç]/g, (ch) => DIACRITIC_MAP[ch] ?? ch)
+    .normalize("NFKD")
+    .replace(/[\u0300-\u036f]/g, "");
+  return lowered
+    .replace(/[^a-z0-9-]+/g, "-")
+    .replace(/-{2,}/g, "-")
+    .replace(/^-+|-+$/g, "")
+    .slice(0, 62);
+}
+
+export function buildGoogleMapsUrl(venueName: string, venueCity: string, customUrl?: string | null): string {
+  const trimmed = customUrl?.trim() ?? "";
+  if (trimmed.startsWith("https://")) return trimmed;
+  const query = encodeURIComponent(`${venueName} ${venueCity}`.trim() || "Event Venue");
+  return `https://www.google.com/maps/search/?api=1&query=${query}`;
+}
+
+function formatIcsUtc(date: Date): string {
+  return date.toISOString().replace(/[-:]/g, "").replace(/\.\d{3}Z$/, "Z");
+}
+
+function escapeIcsText(raw: string): string {
+  return raw.replace(/\\/g, "\\\\").replace(/\r?\n/g, "\\n").replace(/,/g, "\\,").replace(/;/g, "\\;");
+}
+
+export function buildIcsContent(data: InviteExperienceData): string {
+  const parsed = new Date(data.eventDateIso);
+  const start = Number.isNaN(parsed.getTime()) ? new Date(Date.now() + 86_400_000) : parsed;
+  const end = new Date(start.getTime() + 4 * 3_600_000);
+  const location = [data.venueName, data.venueAddress, data.venueCity].filter(Boolean).join(", ");
+
+  return [
+    "BEGIN:VCALENDAR",
+    "VERSION:2.0",
+    "PRODID:-//Elegant Invites//Event Calendar//EN",
+    "BEGIN:VEVENT",
+    `UID:${data.slug}@elegant-invites.com`,
+    `DTSTAMP:${formatIcsUtc(new Date())}`,
+    `DTSTART:${formatIcsUtc(start)}`,
+    `DTEND:${formatIcsUtc(end)}`,
+    `SUMMARY:${escapeIcsText(data.hostsLine)}`,
+    `DESCRIPTION:${escapeIcsText(data.headline)}`,
+    `LOCATION:${escapeIcsText(location)}`,
+    "END:VEVENT",
+    "END:VCALENDAR",
+  ].join("\r\n");
+}
+
+export function buildWhatsAppShareUrl(url: string, hostsLine: string, locale: Locale): string {
+  const prefix =
+    locale === "DE"
+      ? `Herzliche Einladung — ${hostsLine}: `
+      : locale === "TR"
+        ? `Özel Davetiye — ${hostsLine}: `
+        : `You are invited — ${hostsLine}: `;
+  return `https://wa.me/?text=${encodeURIComponent(`${prefix}${url}`)}`;
+}
+
+export function escapeCsvCell(value: string | number | boolean | null | undefined): string {
+  const str = value === null || value === undefined ? "" : String(value);
+  const neutralized = /^[=+\-@\t\r]/.test(str) ? `'${str}` : str;
+  return `"${neutralized.replace(/"/g, '""')}"`;
+}
+
+export function templateToExperienceData(tpl: InvitationTemplate, locale: Locale): InviteExperienceData {
+  return {
+    slug: tpl.slug,
+    templateSlug: tpl.slug,
+    templateName: tpl.name,
+    palette: tpl.palette,
+    ornament: tpl.ornament,
+    waxColor: tpl.waxColor,
+    envelopeBg: tpl.envelopeBg,
+    envelopeStyle: "wax-seal",
+    monogram: tpl.preview.monogram,
+    hostsLine: tpl.preview.hostsLine,
+    headline: tpl.preview.headline,
+    eventDateIso: tpl.preview.eventDateIso,
+    dateLabel: tpl.preview.dateLabel,
+    timeLabel: tpl.preview.timeLabel,
+    venueName: tpl.preview.venueName,
+    venueCity: tpl.preview.venueCity,
+    venueAddress: tpl.preview.venueAddress,
+    mapsUrl: tpl.preview.mapsUrl,
+    dressCode: tpl.preview.dressCode,
+    note: tpl.preview.note,
+    schedule: [...tpl.preview.schedule],
+    locale,
+    secondaryLocale: null,
+    whiteLabel: false,
+    isDemo: true,
+  };
+}
+
+export function recordToExperienceData(rec: InvitationRecord): InviteExperienceData {
+  const tpl = getTemplateBySlug(rec.templateSlug) ?? TEMPLATES_CATALOG[0];
+  return {
+    slug: rec.slug,
+    templateSlug: tpl.slug,
+    templateName: tpl.name,
+    palette: tpl.palette,
+    ornament: tpl.ornament,
+    waxColor: tpl.waxColor,
+    envelopeBg: tpl.envelopeBg,
+    envelopeStyle: rec.envelopeStyle,
+    monogram: rec.monogram || tpl.preview.monogram,
+    hostsLine: rec.hostsLine,
+    headline: rec.headline || tpl.preview.headline,
+    eventDateIso: rec.eventDateIso || tpl.preview.eventDateIso,
+    dateLabel: rec.dateLabel,
+    timeLabel: rec.timeLabel,
+    venueName: rec.venueName,
+    venueCity: rec.venueCity,
+    venueAddress: rec.venueAddress,
+    mapsUrl: buildGoogleMapsUrl(rec.venueName, rec.venueCity, rec.mapsUrl),
+    dressCode: rec.dressCode,
+    note: rec.hostNote,
+    schedule: rec.schedule,
+    locale: rec.locale,
+    secondaryLocale: rec.secondaryLocale,
+    whiteLabel: rec.whiteLabel,
+    isDemo: false,
+  };
+}

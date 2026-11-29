@@ -1,0 +1,63 @@
+import { headers } from "next/headers";
+import { err, ok } from "@/lib/api";
+import { parseCreateInvitationBody } from "@/lib/inviteValidation";
+import { readBoundedJsonObject } from "@/lib/sicherheit/requestGuard";
+import { EventPassStore } from "@/services/billing/EventPassStore";
+import { evaluatePublishGate, isAdminOrDevBypass, resolveStudioState } from "@/services/billing/studioEntitlements";
+import { InvitationStore } from "@/services/invites/InvitationStore";
+
+export async function GET(): Promise<Response> {
+  try {
+    const hdrs = await headers();
+    const userId = hdrs.get("x-user-id")?.trim();
+    if (!userId) return err("Authentication required.", 401);
+    const perms = (hdrs.get("x-user-permissions") ?? "").split(",").filter(Boolean);
+    const [invitations, studio] = await Promise.all([
+      InvitationStore.listByOwner(userId),
+      resolveStudioState(userId, perms),
+    ]);
+    return ok({ invitations, ...studio });
+  } catch (error) {
+    console.error("[GET /api/studio/invitations]", error);
+    return err("Failed to load invitations.");
+  }
+}
+
+export async function POST(req: Request): Promise<Response> {
+  try {
+    const hdrs = await headers();
+    const userId = hdrs.get("x-user-id")?.trim();
+    if (!userId) return err("Authentication required.", 401);
+    const perms = (hdrs.get("x-user-permissions") ?? "").split(",").filter(Boolean);
+
+    const body = await readBoundedJsonObject(req, 16_384);
+    if (!body) return err("Invalid invitation payload.", 400);
+    const parsed = parseCreateInvitationBody(body);
+    if (!parsed.ok) return err(parsed.error, 400);
+
+    const gate = await evaluatePublishGate({
+      userId,
+      perms,
+      published: parsed.data.published === true,
+      whiteLabel: parsed.data.whiteLabel === true,
+      conciergeRequested: parsed.data.conciergeRequested === true,
+      hasSecondaryLocale: parsed.data.secondaryLocale !== null,
+    });
+    if (!gate.ok) return err(gate.error, gate.status);
+
+    const payload = parsed.data.published
+      ? { ...parsed.data, tier: gate.effectiveTier }
+      : { ...parsed.data, tier: gate.effectiveTier, whiteLabel: false, conciergeRequested: false };
+
+    const created = await InvitationStore.create(userId, payload);
+    if (!created.ok) return err(created.error, created.status);
+
+    if (parsed.data.published && !isAdminOrDevBypass(perms) && gate.boundPass) {
+      await EventPassStore.bindOrderToInvitation(gate.boundPass.orderId, userId, created.record.id);
+    }
+    return ok({ invitation: created.record }, 201);
+  } catch (error) {
+    console.error("[POST /api/studio/invitations]", error);
+    return err("Failed to create invitation.");
+  }
+}

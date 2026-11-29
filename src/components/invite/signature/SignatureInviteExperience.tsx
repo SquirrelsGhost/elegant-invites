@@ -1,0 +1,71 @@
+// Needs client state for the bilingual guest switcher shared by all signature experiences
+"use client";
+
+import { useState } from "react";
+import ZumrutBohcaExperience from "@/components/invite/bohca/ZumrutBohcaExperience";
+import GulBahcesiExperience from "@/components/invite/gul/GulBahcesiExperience";
+import TerracottaHennaExperience from "@/components/invite/henna/TerracottaHennaExperience";
+import AmalfiBotanicalExperience from "@/components/invite/amalfi/AmalfiBotanicalExperience";
+import AtelierMinimalExperience from "@/components/invite/atelier/AtelierMinimalExperience";
+import BosphorusImperialExperience from "@/components/invite/bosphorus/BosphorusImperialExperience";
+import DesertPearlExperience from "@/components/invite/desert/DesertPearlExperience";
+import InviteLocaleSwitch from "@/components/invite/signature/InviteLocaleSwitch";
+import SultanahmetKinaExperience from "@/components/invite/kina/SultanahmetKinaExperience";
+import ObsidianGoldExperience from "@/components/invite/obsidian/ObsidianGoldExperience";
+import SoireeNoirExperience from "@/components/invite/soiree/SoireeNoirExperience";
+import VelvetChampagneExperience from "@/components/invite/velvet/VelvetChampagneExperience";
+import SehzadeFermanExperience from "@/components/invite/ferman/SehzadeFermanExperience";
+import CappadociaDawnExperience from "@/components/invite/balloon/CappadociaDawnExperience";
+import HayalPerdesiExperience from "@/components/invite/perde/HayalPerdesiExperience";
+import AlhambraSapphireExperience from "@/components/invite/alhambra/AlhambraSapphireExperience";
+import PeonyAquarelleExperience from "@/components/invite/peony/PeonyAquarelleExperience";
+import OpalineAuraExperience from "@/components/invite/opaline/OpalineAuraExperience";
+import type { Locale } from "@/lib/localeCatalog";
+import { TRANSLATIONS } from "@/translations/Translations";
+import type { InviteExperienceData } from "@/types/invite.types";
+
+interface SignatureInviteExperienceProps {
+  data: InviteExperienceData;
+  previewMode?: boolean;
+}
+
+/** Keep in sync with SIGNATURE_INVITE_SLUGS in lib/signatureInvites.ts. */
+const EXPERIENCES: Record<string, typeof VelvetChampagneExperience | undefined> = {
+  "velvet-champagne-wedding": VelvetChampagneExperience,
+  "istanbul-imperial-sunnet": BosphorusImperialExperience,
+  "amalfi-botanical-wedding": AmalfiBotanicalExperience,
+  "obsidian-gold-engagement": ObsidianGoldExperience,
+  "atelier-minimal-wedding": AtelierMinimalExperience,
+  "soiree-noir-vip": SoireeNoirExperience,
+  "bosphorus-kina-ruby": SultanahmetKinaExperience,
+  "desert-pearl-wedding": DesertPearlExperience,
+  "zumrut-bohca-kina": ZumrutBohcaExperience,
+  "gul-bahcesi-kina": GulBahcesiExperience,
+  "terracotta-henna-kina": TerracottaHennaExperience,
+  "sehzade-ferman-sunnet": SehzadeFermanExperience,
+  "cappadocia-dawn-sunnet": CappadociaDawnExperience,
+  "hayal-perdesi-sunnet": HayalPerdesiExperience,
+  "alhambra-sapphire-wedding": AlhambraSapphireExperience,
+  "peony-aquarelle-wedding": PeonyAquarelleExperience,
+  "opaline-aura-wedding": OpalineAuraExperience,
+};
+
+export default function SignatureInviteExperience({ data, previewMode = false }: SignatureInviteExperienceProps) {
+  const [guestLocale, setGuestLocale] = useState<Locale>(data.locale);
+  const copy = TRANSLATIONS[guestLocale]?.InvitePreview ?? TRANSLATIONS.EN.InvitePreview;
+  const locales = data.secondaryLocale ? [data.locale, data.secondaryLocale] : [data.locale];
+  const Experience = EXPERIENCES[data.templateSlug];
+  if (!Experience) return null;
+
+  return (
+    <Experience
+      data={data}
+      copy={copy}
+      locale={guestLocale}
+      previewMode={previewMode}
+      localeSwitch={
+        locales.length > 1 ? <InviteLocaleSwitch locales={locales} active={guestLocale} onChange={setGuestLocale} /> : null
+      }
+    />
+  );
+}
