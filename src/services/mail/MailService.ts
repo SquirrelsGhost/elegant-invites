@@ -1,3 +1,5 @@
+import nodemailer from "nodemailer";
+
 export interface SendMailInput {
   to: string;
   subject: string;
@@ -19,13 +21,39 @@ function wrapLuxuryMail(title: string, bodyHtml: string): string {
 </div>`;
 }
 
+async function sendViaSmtp(from: string, input: SendMailInput): Promise<boolean> {
+  const host = process.env.SMTP_HOST?.trim();
+  const user = process.env.SMTP_USER?.trim();
+  const pass = process.env.SMTP_PASS?.trim();
+  if (!host || !user || !pass) return false;
+
+  const port = Number(process.env.SMTP_PORT?.trim() || "587");
+  const secure = process.env.SMTP_SECURE?.trim() === "true" || port === 465;
+  try {
+    const transporter = nodemailer.createTransport({
+      host,
+      port,
+      secure,
+      auth: { user, pass },
+      connectionTimeout: 8_000,
+      greetingTimeout: 8_000,
+      socketTimeout: 10_000,
+    });
+    await transporter.sendMail({ from, to: input.to, subject: input.subject, html: input.html, text: input.text });
+    return true;
+  } catch (err) {
+    console.error("[MailService] SMTP delivery failed:", (err as Error)?.message ?? err);
+    return false;
+  }
+}
+
 export class MailService {
   static async send(input: SendMailInput): Promise<boolean> {
-    const from = process.env.MAIL_FROM?.trim() || "Elegant Invites <noreply@elegant-invites.com>";
+    const from = process.env.MAIL_FROM?.trim() || "Elegant Invites <contact@elegant-invites.com>";
+    if (await sendViaSmtp(from, input)) return true;
+
     const mtakitKey = process.env.MAILFORGE_API_KEY?.trim();
     const mtakitBase = (process.env.MAILFORGE_BASE_URL?.trim() || "https://mtakit.com").replace(/\/$/, "");
-    const resendKey = process.env.RESEND_API_KEY?.trim();
-
     if (mtakitKey) {
       try {
         const res = await fetch(`${mtakitBase}/api/v1/send`, {
@@ -40,6 +68,7 @@ export class MailService {
       }
     }
 
+    const resendKey = process.env.RESEND_API_KEY?.trim();
     if (resendKey) {
       try {
         const res = await fetch("https://api.resend.com/emails", {
@@ -48,16 +77,12 @@ export class MailService {
           body: JSON.stringify({ from, to: [input.to], subject: input.subject, html: input.html, text: input.text }),
           signal: AbortSignal.timeout(8_000),
         });
-        if (!res.ok) {
-          console.error("[MailService] Resend HTTP error:", res.status);
-        }
+        if (!res.ok) console.error("[MailService] Resend HTTP error:", res.status);
         return res.ok;
       } catch (err) {
         console.error("[MailService] Resend delivery failed:", err);
-        return false;
       }
     }
-
     return false;
   }
 
