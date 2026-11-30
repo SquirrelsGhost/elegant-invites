@@ -38,6 +38,11 @@ CREATE TABLE IF NOT EXISTS ei_login_backoff (
   updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 
+CREATE TABLE IF NOT EXISTS ei_pow_used (
+  replay_key TEXT PRIMARY KEY,
+  expires_at TIMESTAMPTZ NOT NULL
+);
+
 CREATE TABLE IF NOT EXISTS ei_invitations (
   id TEXT PRIMARY KEY,
   slug TEXT NOT NULL UNIQUE,
