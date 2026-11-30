@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import SiteFooter from "@/components/footer/SiteFooter";
+import BespokeTeaserBanner from "@/components/home/BespokeTeaserBanner";
 import HeroSection from "@/components/home/HeroSection";
 import HowItWorksSection from "@/components/home/HowItWorksSection";
 import PricingSection from "@/components/home/PricingSection";
@@ -36,7 +37,8 @@ export default async function HomePage() {
         />
         <TemplateShowcaseSection locale={locale} copy={t.Showcase} limit={6} />
         <HowItWorksSection copy={t.HowItWorks} />
-        <PricingSection copy={t.Pricing} />
+        <PricingSection copy={t.Pricing} locale={locale} />
+        <BespokeTeaserBanner locale={locale} />
       </main>
       <SiteFooter locale={locale} copy={t.Footer} />
     </>

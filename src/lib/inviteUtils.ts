@@ -3,6 +3,7 @@ import { getTemplateBySlug, TEMPLATES_CATALOG } from "@/data/templatesCatalog";
 import { getPricingTier } from "@/lib/constants";
 import type { Locale } from "@/lib/localeCatalog";
 import type { InvitationRecord, InvitationTemplate, InviteExperienceData } from "@/types/invite.types";
+import type { VipGuestContextData } from "@/types/upsell.types";
 
 const DIACRITIC_MAP: Record<string, string> = {
   ä: "ae", ö: "oe", ü: "ue", ß: "ss",
@@ -121,9 +122,10 @@ export function templateToExperienceData(tpl: InvitationTemplate, locale: Locale
   };
 }
 
-export function recordToExperienceData(rec: InvitationRecord): InviteExperienceData {
+export function recordToExperienceData(rec: InvitationRecord, vipGuest: VipGuestContextData | null = null): InviteExperienceData {
   const tpl = getTemplateBySlug(rec.templateSlug) ?? TEMPLATES_CATALOG[0];
   const tierDef = getPricingTier(rec.tier);
+  const extras = rec.extras;
   return {
     slug: rec.slug,
     templateSlug: tpl.slug,
@@ -151,5 +153,10 @@ export function recordToExperienceData(rec: InvitationRecord): InviteExperienceD
     whiteLabel: rec.whiteLabel,
     photoLimit: tierDef?.photoLimit ?? 0,
     isDemo: false,
+    subEvents: extras?.subEvents?.length ? extras.subEvents : undefined,
+    giftRegistry: extras?.giftRegistry?.enabled ? extras.giftRegistry : null,
+    seatingLookupEnabled: Boolean(extras?.seatingLookupEnabled && extras?.guestList?.length),
+    extraLocales: extras?.extraLocales?.length ? extras.extraLocales : undefined,
+    vipGuest,
   };
 }

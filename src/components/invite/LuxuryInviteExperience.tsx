@@ -8,9 +8,12 @@ import EnvelopeReveal from "@/components/invite/EnvelopeReveal";
 import EventActionStrip from "@/components/invite/EventActionStrip";
 import EventTimelineSection from "@/components/invite/EventTimelineSection";
 import InviteRsvpForm from "@/components/invite/InviteRsvpForm";
+import InviteUpsellModules from "@/components/invite/InviteUpsellModules";
 import LiveCountdownBar from "@/components/invite/LiveCountdownBar";
 import PhotoWallLinkBanner from "@/components/invite/PhotoWallLinkBanner";
 import TemplateOrnamentSvg from "@/components/invite/TemplateOrnamentSvg";
+import VipGuestBanner from "@/components/invite/VipGuestBanner";
+import VipGuestProvider from "@/components/invite/VipGuestContext";
 import { LOCALE_META, type Locale } from "@/lib/localeCatalog";
 import { TRANSLATIONS } from "@/translations/Translations";
 import type { InviteExperienceData } from "@/types/invite.types";
@@ -39,9 +42,14 @@ export default function LuxuryInviteExperience({
   const p = data.palette;
 
   const { lang, dir } = LOCALE_META[guestLocale] ?? LOCALE_META.EN;
+  const allLocales = Array.from(
+    new Set([data.locale, ...(data.secondaryLocale ? [data.secondaryLocale] : []), ...(data.extraLocales ?? [])]),
+  );
 
   return (
+    <VipGuestProvider value={data.vipGuest}>
     <div dir={dir} lang={lang}>
+      {data.vipGuest && <VipGuestBanner guest={data.vipGuest} locale={guestLocale} palette={p} />}
       <EnvelopeReveal
       hostsLine={data.hostsLine}
       monogram={data.monogram}
@@ -65,9 +73,9 @@ export default function LuxuryInviteExperience({
           className="rounded-[calc(2.25rem-0.5rem)] border p-4 sm:p-8"
           style={{ backgroundColor: p.surface, color: p.ink, borderColor: p.border }}
         >
-          {data.secondaryLocale && (
-            <div className="mb-4 flex justify-end gap-1 rounded-full p-0.5">
-              {[data.locale, data.secondaryLocale].map((loc) => {
+          {allLocales.length > 1 && (
+            <div className="mb-4 flex flex-wrap justify-end gap-1 rounded-full p-0.5">
+              {allLocales.map((loc) => {
                 const active = guestLocale === loc;
                 return (
                   <button
@@ -186,6 +194,8 @@ export default function LuxuryInviteExperience({
             <PhotoWallLinkBanner slug={data.slug} locale={guestLocale} palette={p} />
           )}
 
+          <InviteUpsellModules data={data} locale={guestLocale} />
+
           {!data.whiteLabel && (
             <div className="mt-8 border-t pt-4 text-center" style={{ borderColor: p.border }}>
               <Link href="/?ref=invite" className="text-[11px] tracking-wide opacity-70 transition-opacity hover:opacity-100">
@@ -197,5 +207,6 @@ export default function LuxuryInviteExperience({
       </div>
     </EnvelopeReveal>
     </div>
+    </VipGuestProvider>
   );
 }

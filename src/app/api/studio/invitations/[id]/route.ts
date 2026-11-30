@@ -2,7 +2,7 @@ import { headers } from "next/headers";
 import { err, ok } from "@/lib/api";
 import { parsePatchInvitationBody } from "@/lib/inviteValidation";
 import { readBoundedJsonObject } from "@/lib/sicherheit/requestGuard";
-import { evaluatePublishGate } from "@/services/billing/studioEntitlements";
+import { evaluatePublishGate, sanitizeVerifiedExtrasForWrite } from "@/services/billing/studioEntitlements";
 import { InvitationStore } from "@/services/invites/InvitationStore";
 import { PhotoStore } from "@/services/invites/PhotoStore";
 import { MailService } from "@/services/mail/MailService";
@@ -55,8 +55,18 @@ export async function PATCH(req: Request, context: { params: Promise<{ id: strin
     });
     if (!gate.ok) return err(gate.error, gate.status);
 
+    const verifiedExtras = await sanitizeVerifiedExtrasForWrite({
+      userId,
+      invitationId: id,
+      perms,
+      incomingExtras: parsed.data.extras,
+      existingExtras: existing.extras,
+      boundPass: gate.boundPass,
+    });
+
     const updated = await InvitationStore.update(id, userId, {
       ...parsed.data,
+      ...(verifiedExtras ? { extras: verifiedExtras } : {}),
       tier: gate.effectiveTier,
       ...(nextPublished ? {} : { whiteLabel: false, conciergeRequested: false }),
     });

@@ -5,6 +5,7 @@ import { useState, type FormEvent } from "react";
 import { motion } from "framer-motion";
 import { Minus, Plus } from "lucide-react";
 import RsvpSuccessCard from "@/components/invite/RsvpSuccessCard";
+import { useVipGuest } from "@/components/invite/VipGuestContext";
 import type { ITranslation } from "@/translations/ITranslation";
 import type { InvitationPalette } from "@/types/invite.types";
 
@@ -16,10 +17,12 @@ interface InviteRsvpFormProps {
 }
 
 export default function InviteRsvpForm({ inviteSlug, palette, copy, disabledDemo = false }: InviteRsvpFormProps) {
-  const [guestName, setGuestName] = useState("");
+  const vipGuest = useVipGuest();
+  const maxGuests = vipGuest?.maxGuests ?? 12;
+  const [guestName, setGuestName] = useState(() => vipGuest?.name ?? "");
   const [guestEmail, setGuestEmail] = useState("");
   const [attending, setAttending] = useState(true);
-  const [partySize, setPartySize] = useState(2);
+  const [partySize, setPartySize] = useState(() => Math.min(maxGuests, 2));
   const [dietaryNote, setDietaryNote] = useState("");
   const [message, setMessage] = useState("");
   const [submitting, setSubmitting] = useState(false);
@@ -43,7 +46,8 @@ export default function InviteRsvpForm({ inviteSlug, palette, copy, disabledDemo
           guestName,
           guestEmail: guestEmail || null,
           attending,
-          partySize,
+          partySize: Math.min(maxGuests, partySize),
+          guestCode: vipGuest?.code,
           dietaryNote: dietaryNote || null,
           message: message || null,
         }),
@@ -138,7 +142,7 @@ export default function InviteRsvpForm({ inviteSlug, palette, copy, disabledDemo
           <span className="w-5 text-center text-sm font-semibold">{partySize}</span>
           <button
             type="button"
-            onClick={() => setPartySize((n) => Math.min(12, n + 1))}
+            onClick={() => setPartySize((n) => Math.min(maxGuests, n + 1))}
             aria-label="Increase guests"
             className="flex h-6 w-6 cursor-pointer items-center justify-center rounded-full border opacity-75 hover:opacity-100"
             style={{ borderColor: palette.border }}

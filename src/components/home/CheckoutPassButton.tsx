@@ -4,11 +4,14 @@
 import { useState } from "react";
 import MagneticPillLink from "@/components/motion/MagneticPillLink";
 import type { PricingTierId } from "@/types/invite.types";
+import type { AddonId } from "@/types/upsell.types";
 
 interface CheckoutPassButtonProps {
   tierId: PricingTierId;
   templateSlug?: string;
   invitationId?: string;
+  addons?: readonly AddonId[];
+  totalPriceEur?: number;
   label: string;
   highlight?: boolean;
 }
@@ -17,6 +20,8 @@ export default function CheckoutPassButton({
   tierId,
   templateSlug,
   invitationId,
+  addons,
+  totalPriceEur,
   label,
   highlight = false,
 }: CheckoutPassButtonProps) {
@@ -30,7 +35,13 @@ export default function CheckoutPassButton({
       const res = await fetch("/api/checkout", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ tierId, templateSlug, invitationId }),
+        body: JSON.stringify({
+          checkoutMode: "pass",
+          tierId,
+          templateSlug,
+          invitationId,
+          ...(addons && addons.length > 0 ? { addons } : {}),
+        }),
       });
       const json = (await res.json()) as { success?: boolean; data?: { url?: string }; error?: string };
       if (json.success && json.data?.url) {
@@ -45,6 +56,8 @@ export default function CheckoutPassButton({
     }
   }
 
+  const buttonText = totalPriceEur && addons && addons.length > 0 ? `${label} (€${totalPriceEur})` : label;
+
   return (
     <div className="w-full">
       <MagneticPillLink
@@ -54,7 +67,7 @@ export default function CheckoutPassButton({
         variant={highlight ? "accent" : "primary"}
         className="w-full justify-between"
       >
-        {loading ? "…" : label}
+        {loading ? "…" : buttonText}
       </MagneticPillLink>
       {error && <p className="mt-2.5 text-center text-xs text-amber-600 dark:text-amber-400">{error}</p>}
     </div>

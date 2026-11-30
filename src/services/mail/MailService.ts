@@ -1,4 +1,12 @@
 import nodemailer from "nodemailer";
+import {
+  buildCustomRequestClientHtml,
+  buildCustomRequestOperatorHtml,
+  buildPostEventUpsellHtml,
+  escapeMailHtml,
+  wrapLuxuryMailShell,
+} from "@/services/mail/UpsellMailTemplates";
+import type { CustomRequestRecord } from "@/types/upsell.types";
 
 export interface SendMailInput {
   to: string;
@@ -8,17 +16,11 @@ export interface SendMailInput {
 }
 
 function escapeHtml(raw: string): string {
-  return raw.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+  return escapeMailHtml(raw);
 }
 
 function wrapLuxuryMail(title: string, bodyHtml: string): string {
-  return `<div style="font-family:Georgia,serif;max-width:560px;margin:0 auto;padding:32px;background:#faf7f2;color:#1b1815;border:1px solid #e7dfd3;border-radius:16px">
-  <p style="font-size:11px;letter-spacing:0.22em;text-transform:uppercase;color:#9d7a43;margin:0 0 12px">ELEGANT INVITES · ATELIER</p>
-  <h1 style="font-size:24px;font-weight:600;margin:0 0 16px">${escapeHtml(title)}</h1>
-  <div style="font-family:system-ui,-apple-system,sans-serif;font-size:14px;line-height:1.6;color:#3d3730">${bodyHtml}</div>
-  <hr style="border:none;border-top:1px solid #e7dfd3;margin:24px 0" />
-  <p style="font-family:system-ui,-apple-system,sans-serif;font-size:11px;color:#7a7166;margin:0">Elegant Invites · Pycie · https://elegant-invites.com</p>
-</div>`;
+  return wrapLuxuryMailShell(title, bodyHtml);
 }
 
 async function sendViaSmtp(from: string, input: SendMailInput): Promise<boolean> {
@@ -154,6 +156,39 @@ export class MailService {
         <strong>Invitation ID:</strong> ${escapeHtml(params.invitationId)}</p>
         <p style="margin-top:18px"><a href="${escapeHtml(liveUrl)}" style="display:inline-block;padding:11px 22px;background:#1b1815;color:#faf7f2;text-decoration:none;border-radius:999px;font-size:13px;font-weight:600">Open Live Invitation</a></p>`,
       ),
+    });
+  }
+
+  static async sendCustomRequestNotification(req: CustomRequestRecord): Promise<boolean> {
+    const to = process.env.SUPPORT_NOTIFY_EMAIL?.trim() || "contact@pycie.com";
+    return MailService.send({
+      to,
+      subject: `[Atelier Request · ${req.packageId}] ${req.name} (${req.email})`,
+      text: `New Atelier Request (${req.id}):\nPackage: ${req.packageId}\nName: ${req.name}\nEmail: ${req.email}\nPhone: ${req.phone}\nEvent: ${req.eventType} ${req.eventDate}\nBudget: ${req.budgetEur ?? "-"}\nDomain: ${req.desiredDomain || "-"}\n\n${req.details}`,
+      html: buildCustomRequestOperatorHtml(req),
+    });
+  }
+
+  static async sendCustomRequestConfirmation(req: CustomRequestRecord): Promise<boolean> {
+    return MailService.send({
+      to: req.email,
+      subject: "Your Elegant Invites Atelier Request",
+      text: `Dear ${req.name},\n\nThank you for contacting Elegant Invites Atelier (${req.packageId}). Our concierge team will reply within 12 hours.`,
+      html: buildCustomRequestClientHtml(req),
+    });
+  }
+
+  static async sendPostEventUpsellEmail(params: {
+    to: string;
+    hostsLine: string;
+    slug: string;
+    studioUrl: string;
+  }): Promise<boolean> {
+    return MailService.send({
+      to: params.to,
+      subject: `Turn ${params.hostsLine} photos & wishes into a Memory Book PDF`,
+      text: `Congratulations! Preserve your ${params.hostsLine} (/i/${params.slug}) photo wall for 5 years and export a Memory Book PDF in Studio: ${params.studioUrl}`,
+      html: buildPostEventUpsellHtml(params.hostsLine, params.studioUrl),
     });
   }
 }

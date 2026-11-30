@@ -1,10 +1,12 @@
 import type { Pool } from "pg";
 import { ensureTableReady } from "@/db/ensureTableReady";
 import { getPricingTier } from "@/lib/constants";
+import { normalizeAddonIds } from "@/lib/upsellCatalog";
 import type { LocalOrderRecord } from "@/services/sicherheit/localDevJsonStore";
 import type { EventPassOrder, OrderStatus } from "@/types/billing.types";
 import type { PricingTierId } from "@/types/invite.types";
 import type { Permission } from "@/types/permissions.types";
+import type { AddonId, OrderKind } from "@/types/upsell.types";
 
 export interface OrderRow {
   order_id: string;
@@ -12,6 +14,8 @@ export interface OrderRow {
   canonical_email: string | null;
   customer_email: string | null;
   tier: string;
+  order_kind: string | null;
+  addons_json: AddonId[] | string | null;
   template_slug: string | null;
   invitation_id: string | null;
   stripe_payment_intent_id: string | null;
@@ -35,6 +39,22 @@ export function normalizeTierId(raw: string | undefined | null): PricingTierId {
 
 export function normalizeOrderStatus(raw: string | undefined | null): OrderStatus {
   return raw === "refunded" || raw === "upgraded" ? raw : "paid";
+}
+
+export function normalizeOrderKind(raw: string | undefined | null): OrderKind {
+  return raw === "addon" || raw === "agency_pack" || raw === "bespoke" ? raw : "pass";
+}
+
+export function parseAddonsJson(raw: unknown): AddonId[] {
+  if (Array.isArray(raw)) return normalizeAddonIds(raw);
+  if (typeof raw === "string" && raw.startsWith("[")) {
+    try {
+      return normalizeAddonIds(JSON.parse(raw));
+    } catch {
+      return [];
+    }
+  }
+  return [];
 }
 
 export function computeTierUpgradeDeltaEur(fromTier: PricingTierId, toTier: PricingTierId): number | null {
@@ -63,6 +83,8 @@ const ORDERS_SCHEMA_SQL = `
     canonical_email TEXT,
     customer_email TEXT,
     tier TEXT NOT NULL,
+    order_kind TEXT NOT NULL DEFAULT 'pass',
+    addons_json JSONB NOT NULL DEFAULT '[]'::jsonb,
     template_slug TEXT,
     invitation_id TEXT,
     stripe_payment_intent_id TEXT,
@@ -73,6 +95,8 @@ const ORDERS_SCHEMA_SQL = `
     status TEXT NOT NULL DEFAULT 'paid',
     created_at TIMESTAMPTZ NOT NULL DEFAULT now()
   );
+  ALTER TABLE ei_orders ADD COLUMN IF NOT EXISTS order_kind TEXT NOT NULL DEFAULT 'pass';
+  ALTER TABLE ei_orders ADD COLUMN IF NOT EXISTS addons_json JSONB NOT NULL DEFAULT '[]'::jsonb;
   ALTER TABLE ei_orders ADD COLUMN IF NOT EXISTS invitation_id TEXT;
   ALTER TABLE ei_orders ADD COLUMN IF NOT EXISTS stripe_payment_intent_id TEXT;
   ALTER TABLE ei_orders ADD COLUMN IF NOT EXISTS invoice_url TEXT;
@@ -99,6 +123,8 @@ export function mapOrderRow(r: OrderRow): EventPassOrder {
     canonicalEmail: r.canonical_email,
     customerEmail: r.customer_email,
     tier: normalizeTierId(r.tier),
+    orderKind: normalizeOrderKind(r.order_kind),
+    addons: parseAddonsJson(r.addons_json),
     templateSlug: r.template_slug,
     invitationId: r.invitation_id,
     paymentIntentId: r.stripe_payment_intent_id,
@@ -118,6 +144,8 @@ export function mapLocalOrder(r: LocalOrderRecord): EventPassOrder {
     canonicalEmail: r.canonicalEmail,
     customerEmail: r.customerEmail,
     tier: normalizeTierId(r.tier),
+    orderKind: normalizeOrderKind(r.orderKind),
+    addons: normalizeAddonIds(r.addons),
     templateSlug: r.templateSlug,
     invitationId: r.invitationId ?? null,
     paymentIntentId: r.paymentIntentId ?? null,

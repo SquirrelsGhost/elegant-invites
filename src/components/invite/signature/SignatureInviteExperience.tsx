@@ -10,7 +10,10 @@ import AtelierMinimalExperience from "@/components/invite/atelier/AtelierMinimal
 import BosphorusImperialExperience from "@/components/invite/bosphorus/BosphorusImperialExperience";
 import DesertPearlExperience from "@/components/invite/desert/DesertPearlExperience";
 import InviteLocaleSwitch from "@/components/invite/signature/InviteLocaleSwitch";
+import InviteUpsellModules from "@/components/invite/InviteUpsellModules";
 import PhotoWallLinkBanner from "@/components/invite/PhotoWallLinkBanner";
+import VipGuestBanner from "@/components/invite/VipGuestBanner";
+import VipGuestProvider from "@/components/invite/VipGuestContext";
 import SultanahmetKinaExperience from "@/components/invite/kina/SultanahmetKinaExperience";
 import ObsidianGoldExperience from "@/components/invite/obsidian/ObsidianGoldExperience";
 import SoireeNoirExperience from "@/components/invite/soiree/SoireeNoirExperience";
@@ -55,34 +58,46 @@ export default function SignatureInviteExperience({ data, previewMode = false }:
   const [overrideLocale, setOverrideLocale] = useState<{ base: Locale; active: Locale } | null>(null);
   const guestLocale = overrideLocale && overrideLocale.base === data.locale ? overrideLocale.active : data.locale;
   const copy = TRANSLATIONS[guestLocale]?.InvitePreview ?? TRANSLATIONS.EN.InvitePreview;
-  const locales = data.secondaryLocale ? [data.locale, data.secondaryLocale] : [data.locale];
+  const locales = Array.from(
+    new Set([data.locale, ...(data.secondaryLocale ? [data.secondaryLocale] : []), ...(data.extraLocales ?? [])]),
+  );
   const Experience = EXPERIENCES[data.templateSlug];
   if (!Experience) return null;
 
   const { lang, dir } = LOCALE_META[guestLocale] ?? LOCALE_META.EN;
 
   return (
-    <div dir={dir} lang={lang}>
-      <Experience
-        data={data}
-        copy={copy}
-        locale={guestLocale}
-        previewMode={previewMode}
-        localeSwitch={
-          locales.length > 1 ? (
-            <InviteLocaleSwitch
-              locales={locales}
-              active={guestLocale}
-              onChange={(loc) => setOverrideLocale({ base: data.locale, active: loc })}
-            />
-          ) : null
-        }
-      />
-      {data.photoLimit !== 0 && !previewMode && (
-        <div className="pb-16 pt-4" style={{ backgroundColor: data.palette.surface }}>
-          <PhotoWallLinkBanner slug={data.slug} locale={guestLocale} palette={data.palette} />
+    <VipGuestProvider value={data.vipGuest}>
+      <div dir={dir} lang={lang}>
+        {data.vipGuest && (
+          <div className="px-4 pt-6" style={{ backgroundColor: data.palette.surface }}>
+            <VipGuestBanner guest={data.vipGuest} locale={guestLocale} palette={data.palette} />
+          </div>
+        )}
+        <Experience
+          data={data}
+          copy={copy}
+          locale={guestLocale}
+          previewMode={previewMode}
+          localeSwitch={
+            locales.length > 1 ? (
+              <InviteLocaleSwitch
+                locales={locales}
+                active={guestLocale}
+                onChange={(loc) => setOverrideLocale({ base: data.locale, active: loc })}
+              />
+            ) : null
+          }
+        />
+        <div style={{ backgroundColor: data.palette.surface }}>
+          <InviteUpsellModules data={data} locale={guestLocale} />
+          {data.photoLimit !== 0 && !previewMode && (
+            <div className="pb-16 pt-4">
+              <PhotoWallLinkBanner slug={data.slug} locale={guestLocale} palette={data.palette} />
+            </div>
+          )}
         </div>
-      )}
-    </div>
+      </div>
+    </VipGuestProvider>
   );
 }

@@ -7,7 +7,7 @@ import SignatureInviteExperience from "@/components/invite/signature/SignatureIn
 import { getLocalizedPreview } from "@/data/previews/getLocalizedPreview";
 import { getTemplateBySlug } from "@/data/templatesCatalog";
 import { TEMPLATE_SLUGS } from "@/lib/constants";
-import { recordToExperienceData, templateToExperienceData } from "@/lib/inviteUtils";
+import { recordToExperienceData, sanitizeSlug, templateToExperienceData } from "@/lib/inviteUtils";
 import type { Locale } from "@/lib/localeCatalog";
 import { hasSignatureInvite } from "@/lib/signatureInvites";
 import { InvitationStore } from "@/services/invites/InvitationStore";
@@ -112,7 +112,21 @@ export default async function PublicInvitePage(props: PageProps<"/i/[slug]">) {
   const dbInvite = await InvitationStore.findBySlug(slug);
   if (!dbInvite || !dbInvite.published) notFound();
 
-  const experience = recordToExperienceData(dbInvite);
+  const rawGuestCode = typeof sp.g === "string" ? sanitizeSlug(sp.g) : "";
+  const matchedGuest = rawGuestCode
+    ? dbInvite.extras?.guestList?.find((entry) => entry.code === rawGuestCode) ?? null
+    : null;
+  const vipGuest = matchedGuest
+    ? {
+        code: matchedGuest.code,
+        name: matchedGuest.name,
+        maxGuests: matchedGuest.maxGuests,
+        tableLabel: matchedGuest.tableLabel,
+        vipNote: matchedGuest.vipNote,
+      }
+    : null;
+
+  const experience = recordToExperienceData(dbInvite, vipGuest);
   if (hasSignatureInvite(experience.templateSlug)) {
     return (
       <main className="min-h-screen">

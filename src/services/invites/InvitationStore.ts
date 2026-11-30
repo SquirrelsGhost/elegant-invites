@@ -4,6 +4,7 @@ import { isReservedSlug } from "@/lib/inviteValidation";
 import { ensureInvitationsTable, mapInvitationRow, type InvitationRow } from "@/services/invites/invitationDbMapper";
 import { readLocalDevVault, writeLocalDevVault } from "@/services/sicherheit/localDevJsonStore";
 import type { CreateInvitationInput, InvitationRecord, PricingTierId, UpdateInvitationInput } from "@/types/invite.types";
+import type { AddonId } from "@/types/upsell.types";
 
 export class InvitationStore {
   static async listByOwner(ownerUserId: string): Promise<InvitationRecord[]> {
@@ -79,6 +80,7 @@ export class InvitationStore {
       published: input.published === true,
       whiteLabel: input.whiteLabel === true,
       conciergeRequested: input.conciergeRequested === true,
+      ...(input.extras && Object.keys(input.extras).length > 0 ? { extras: input.extras } : {}),
       createdAt: now,
       updatedAt: now,
     };
@@ -100,16 +102,16 @@ export class InvitationStore {
           id, slug, owner_user_id, template_slug, tier, title, hosts_line, headline,
           event_date, event_date_iso, time_label, venue_name, venue_city, venue_address,
           maps_url, dress_code, host_note, monogram, envelope_style, schedule_json,
-          locale, secondary_locale, published, white_label, concierge_requested
+          locale, secondary_locale, published, white_label, concierge_requested, extras_json
         ) VALUES (
-          $1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20::jsonb,$21,$22,$23,$24,$25
+          $1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20::jsonb,$21,$22,$23,$24,$25,$26::jsonb
         ) RETURNING *`,
         [
           rec.id, rec.slug, rec.ownerUserId, rec.templateSlug, rec.tier, rec.title, rec.hostsLine,
           rec.headline, rec.dateLabel, rec.eventDateIso, rec.timeLabel, rec.venueName, rec.venueCity,
           rec.venueAddress, rec.mapsUrl, rec.dressCode, rec.hostNote, rec.monogram, rec.envelopeStyle,
           JSON.stringify(rec.schedule), rec.locale, rec.secondaryLocale, rec.published, rec.whiteLabel,
-          rec.conciergeRequested,
+          rec.conciergeRequested, JSON.stringify(rec.extras ?? {}),
         ],
       );
       return { ok: true, record: mapInvitationRow(rows[0]) };
@@ -129,7 +131,12 @@ export class InvitationStore {
     if (!existing) return { ok: false, error: "Invitation not found.", status: 404 };
     if (patch.slug && isReservedSlug(patch.slug)) return { ok: false, error: "URL slug is invalid or reserved.", status: 400 };
 
-    const merged: InvitationRecord = { ...existing, ...patch, updatedAt: new Date().toISOString() };
+    const merged: InvitationRecord = {
+      ...existing,
+      ...patch,
+      ...(patch.extras !== undefined ? { extras: { ...existing.extras, ...patch.extras } } : {}),
+      updatedAt: new Date().toISOString(),
+    };
     const pool = getPool();
     if (!pool) {
       const vault = readLocalDevVault();
@@ -148,7 +155,7 @@ export class InvitationStore {
           event_date = $9, event_date_iso = $10, time_label = $11, venue_name = $12, venue_city = $13,
           venue_address = $14, maps_url = $15, dress_code = $16, host_note = $17, monogram = $18,
           envelope_style = $19, schedule_json = $20::jsonb, locale = $21, secondary_locale = $22,
-          published = $23, white_label = $24, concierge_requested = $25, updated_at = now()
+          published = $23, white_label = $24, concierge_requested = $25, extras_json = $26::jsonb, updated_at = now()
          WHERE id = $1 AND owner_user_id = $2 RETURNING *`,
         [
           id, ownerUserId, merged.slug, merged.templateSlug, merged.tier, merged.title, merged.hostsLine,
@@ -156,6 +163,7 @@ export class InvitationStore {
           merged.venueCity, merged.venueAddress, merged.mapsUrl, merged.dressCode, merged.hostNote,
           merged.monogram, merged.envelopeStyle, JSON.stringify(merged.schedule), merged.locale,
           merged.secondaryLocale, merged.published, merged.whiteLabel, merged.conciergeRequested,
+          JSON.stringify(merged.extras ?? {}),
         ],
       );
       return rows[0] ? { ok: true, record: mapInvitationRow(rows[0]) } : { ok: false, error: "Not found.", status: 404 };
@@ -295,5 +303,52 @@ export class InvitationStore {
     await ensureInvitationsTable(pool);
     const res = await pool.query(`DELETE FROM ei_invitations WHERE id = $1 AND owner_user_id = $2`, [id, ownerUserId]);
     return (res.rowCount ?? 0) > 0;
+  }
+
+  static async mergeEnabledAddons(id: string, ownerUserId: string, addons: readonly AddonId[]): Promise<boolean> {
+    if (addons.length === 0) return true;
+    const existing = await InvitationStore.findByIdForOwner(id, ownerUserId);
+    if (!existing) return false;
+    const mergedSet = new Set<AddonId>([...(existing.extras?.enabledAddons ?? []), ...addons]);
+    const nextExtras = {
+      ...existing.extras,
+      enabledAddons: [...mergedSet],
+      ...(mergedSet.has("forever-archive") ? { archiveYears: 5 } : {}),
+      ...(mergedSet.has("seating-vip") ? { seatingLookupEnabled: true } : {}),
+    };
+    const res = await InvitationStore.update(id, ownerUserId, { extras: nextExtras });
+    return res.ok;
+  }
+
+  static async listPostEventReminderCandidates(nowMs = Date.now()): Promise<InvitationRecord[]> {
+    const minAgeMs = 1 * 86_400_000;
+    const maxAgeMs = 30 * 86_400_000;
+    const isCandidate = (rec: InvitationRecord): boolean => {
+      if (!rec.published || !rec.eventDateIso) return false;
+      if (rec.extras?.postEventEmailSentAt) return false;
+      if (rec.extras?.enabledAddons?.includes("forever-archive")) return false;
+      const evtMs = Date.parse(rec.eventDateIso);
+      if (!Number.isFinite(evtMs)) return false;
+      const age = nowMs - evtMs;
+      return age >= minAgeMs && age <= maxAgeMs;
+    };
+
+    const pool = getPool();
+    if (!pool) {
+      return Object.values(readLocalDevVault().invitations).filter(isCandidate);
+    }
+    await ensureInvitationsTable(pool);
+    const { rows } = await pool.query<InvitationRow>(
+      `SELECT * FROM ei_invitations WHERE published = TRUE AND event_date_iso <> '' ORDER BY updated_at DESC LIMIT 200`,
+    );
+    return rows.map(mapInvitationRow).filter(isCandidate);
+  }
+
+  static async markPostEventEmailSent(id: string, ownerUserId: string): Promise<void> {
+    const existing = await InvitationStore.findByIdForOwner(id, ownerUserId);
+    if (!existing) return;
+    await InvitationStore.update(id, ownerUserId, {
+      extras: { ...existing.extras, postEventEmailSentAt: new Date().toISOString() },
+    });
   }
 }

@@ -9,6 +9,7 @@ import RsvpAttendToggle from "@/components/invite/signature/RsvpAttendToggle";
 import RsvpField from "@/components/invite/signature/RsvpField";
 import RsvpGuestStepper from "@/components/invite/signature/RsvpGuestStepper";
 import RsvpSuccessPanel from "@/components/invite/signature/RsvpSuccessPanel";
+import { useVipGuest } from "@/components/invite/VipGuestContext";
 import { INVITE_EASE } from "@/lib/inviteTheme";
 import type { ITranslation } from "@/translations/ITranslation";
 
@@ -21,10 +22,12 @@ interface SignatureRsvpFormProps {
 }
 
 export default function SignatureRsvpForm({ inviteSlug, copy, disabledDemo = false, bare = false }: SignatureRsvpFormProps) {
-  const [guestName, setGuestName] = useState("");
+  const vipGuest = useVipGuest();
+  const maxGuests = vipGuest?.maxGuests ?? 12;
+  const [guestName, setGuestName] = useState(() => vipGuest?.name ?? "");
   const [guestEmail, setGuestEmail] = useState("");
   const [attending, setAttending] = useState(true);
-  const [partySize, setPartySize] = useState(2);
+  const [partySize, setPartySize] = useState(() => Math.min(maxGuests, 2));
   const [dietaryNote, setDietaryNote] = useState("");
   const [message, setMessage] = useState("");
   const [submitting, setSubmitting] = useState(false);
@@ -54,7 +57,8 @@ export default function SignatureRsvpForm({ inviteSlug, copy, disabledDemo = fal
           guestName,
           guestEmail: guestEmail || null,
           attending,
-          partySize,
+          partySize: Math.min(maxGuests, partySize),
+          guestCode: vipGuest?.code,
           dietaryNote: dietaryNote || null,
           message: message || null,
         }),
@@ -120,7 +124,7 @@ export default function SignatureRsvpForm({ inviteSlug, copy, disabledDemo = fal
                     transition={{ duration: 0.5, ease: INVITE_EASE }}
                   >
                     <div className="space-y-3 pt-2 pb-1">
-                      <RsvpGuestStepper label={copy.guestsLabel} value={partySize} onChange={setPartySize} />
+                      <RsvpGuestStepper label={copy.guestsLabel} value={partySize} max={maxGuests} onChange={setPartySize} />
                       <RsvpField label={copy.noteLabel} value={dietaryNote} onValueChange={setDietaryNote} maxLength={200} />
                     </div>
                   </motion.div>

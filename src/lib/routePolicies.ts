@@ -25,6 +25,7 @@ const STUDIO_ITEM_RE = /^\/api\/studio\/invitations\/inv_[a-f0-9]{16}$/;
 const STUDIO_RSVPS_RE = /^\/api\/studio\/invitations\/inv_[a-f0-9]{16}\/rsvps$/;
 const STUDIO_PHOTOS_RE = /^\/api\/studio\/invitations\/inv_[a-f0-9]{16}\/photos$/;
 const PHOTO_FILE_RE = /^\/api\/photos\/file\/ph_[a-f0-9]{16}$/;
+const COCKPIT_REQUEST_RE = /^\/api\/cockpit\/requests\/req_[a-f0-9]{16}$/;
 
 const EXACT_PAGE_POLICIES: Record<string, RoutePolicy> = {
   "/": PUBLIC_PAGE,
@@ -97,9 +98,17 @@ export function findPolicy(method: string, rawPathname: string): RoutePolicy | n
 
   if (method === "POST") {
     if (pathname === "/api/webhooks/stripe") return WEBHOOK_API;
-    if (pathname === "/api/locale" || pathname === "/api/rsvp" || pathname === "/api/checkout" || pathname === "/api/photos") {
+    if (
+      pathname === "/api/locale" ||
+      pathname === "/api/rsvp" ||
+      pathname === "/api/checkout" ||
+      pathname === "/api/photos" ||
+      pathname === "/api/custom-requests" ||
+      pathname === "/api/seating-lookup"
+    ) {
       return PUBLIC_API;
     }
+    if (pathname === "/api/cockpit/post-event-reminders") return COCKPIT_API;
     if (
       pathname === "/api/auth/session" ||
       pathname === "/api/auth/register" ||
@@ -115,8 +124,9 @@ export function findPolicy(method: string, rawPathname: string): RoutePolicy | n
     if (pathname === "/api/studio/invitations") return OWNER_AUTH_API;
   }
 
-  if (method === "PATCH" && STUDIO_ITEM_RE.test(pathname)) {
-    return OWNER_AUTH_API;
+  if (method === "PATCH") {
+    if (STUDIO_ITEM_RE.test(pathname)) return OWNER_AUTH_API;
+    if (COCKPIT_REQUEST_RE.test(pathname)) return COCKPIT_API;
   }
 
   if (method === "DELETE") {

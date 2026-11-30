@@ -20,7 +20,14 @@ export const localEventPassOps = {
       writeLocalDevVault({ ...vault, orders: { ...vault.orders, [input.orderId]: toLocalOrderRecord(updated) } });
       return { inserted: false, order: updated };
     }
-    const created: EventPassOrder = { ...input, currency: "eur", status: "paid", createdAt: new Date().toISOString() };
+    const created: EventPassOrder = {
+      ...input,
+      orderKind: input.orderKind ?? "pass",
+      addons: input.addons ?? [],
+      currency: "eur",
+      status: "paid",
+      createdAt: new Date().toISOString(),
+    };
     writeLocalDevVault({ ...vault, orders: { ...vault.orders, [input.orderId]: toLocalOrderRecord(created) } });
     return { inserted: true, order: created };
   },
@@ -86,7 +93,7 @@ export const localEventPassOps = {
     const vault = readLocalDevVault();
     const avail = Object.values(vault.orders)
       .map(mapLocalOrder)
-      .filter((o) => o.userId === userId && o.status === "paid" && !o.invitationId)
+      .filter((o) => o.userId === userId && o.status === "paid" && !o.invitationId && (o.orderKind === "pass" || o.orderKind === "agency_pack"))
       .sort((a, b) => TIER_RANK[b.tier] - TIER_RANK[a.tier] || a.createdAt.localeCompare(b.createdAt));
     const best = avail[0];
     if (!best) return null;
@@ -108,14 +115,20 @@ export const localEventPassOps = {
     writeLocalDevVault({ ...vault, orders: nextMap });
     return true;
   },
-  revoke(paymentIntentId: string | null, orderId: string | null): EventPassOrder | null {
+  revoke(paymentIntentId: string | null, orderId: string | null): EventPassOrder[] {
     const vault = readLocalDevVault();
-    const target = Object.values(vault.orders)
+    const targets = Object.values(vault.orders)
       .map(mapLocalOrder)
-      .find((o) => o.status === "paid" && ((orderId && o.orderId === orderId) || (paymentIntentId && o.paymentIntentId === paymentIntentId)));
-    if (!target) return null;
-    const refunded = { ...target, status: "refunded" as const };
-    writeLocalDevVault({ ...vault, orders: { ...vault.orders, [target.orderId]: toLocalOrderRecord(refunded) } });
-    return refunded;
+      .filter((o) => o.status === "paid" && ((orderId && o.orderId === orderId) || (paymentIntentId && o.paymentIntentId === paymentIntentId)));
+    if (targets.length === 0) return [];
+    const nextOrders = { ...vault.orders };
+    const revokedList: EventPassOrder[] = [];
+    for (const target of targets) {
+      const refunded = { ...target, status: "refunded" as const };
+      nextOrders[target.orderId] = toLocalOrderRecord(refunded);
+      revokedList.push(refunded);
+    }
+    writeLocalDevVault({ ...vault, orders: nextOrders });
+    return revokedList;
   },
 };

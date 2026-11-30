@@ -1,8 +1,10 @@
 import { hasPermission } from "@/lib/permissions";
+import { ADDON_CATALOG } from "@/lib/upsellCatalog";
 import { EventPassStore } from "@/services/billing/EventPassStore";
 import { isStripeConfigured } from "@/services/billing/StripeCheckoutService";
 import type { EventPassOrder } from "@/types/billing.types";
 import type { PricingTierId } from "@/types/invite.types";
+import type { AddonId, InvitationExtras } from "@/types/upsell.types";
 
 export function isAdminOrDevBypass(perms: readonly string[]): boolean {
   return hasPermission(perms, "cockpit:*") || (!isStripeConfigured() && process.env.NODE_ENV !== "production");
@@ -26,9 +28,16 @@ export async function resolveStudioState(userId: string, perms: readonly string[
   const adminOrDev = isAdminOrDevBypass(perms);
   const orders = await EventPassStore.listByUser(userId);
   const passByInvitationId: Record<string, PricingTierId> = {};
+  const addonsByInvitationId: Record<string, AddonId[]> = {};
   const availablePasses: EventPassOrder[] = [];
   for (const o of orders) {
+    if (o.status !== "paid" && o.status !== "upgraded") continue;
+    if (o.invitationId && o.addons.length > 0) {
+      const merged = new Set<AddonId>([...(addonsByInvitationId[o.invitationId] ?? []), ...o.addons]);
+      addonsByInvitationId[o.invitationId] = [...merged];
+    }
     if (o.status !== "paid") continue;
+    if (o.orderKind !== "pass" && o.orderKind !== "agency_pack") continue;
     if (o.invitationId) passByInvitationId[o.invitationId] = o.tier;
     else availablePasses.push(o);
   }
@@ -37,7 +46,34 @@ export async function resolveStudioState(userId: string, perms: readonly string[
     adminOrDev ||
     availablePasses.some((p) => p.tier === "royal") ||
     Object.values(passByInvitationId).some((t) => t === "royal");
-  return { passByInvitationId, availablePasses, canPublish, canWhiteLabel, isAdminOrDev: adminOrDev };
+  return { passByInvitationId, addonsByInvitationId, availablePasses, canPublish, canWhiteLabel, isAdminOrDev: adminOrDev };
+}
+
+export async function sanitizeVerifiedExtrasForWrite(params: {
+  userId: string;
+  invitationId?: string;
+  perms: readonly string[];
+  incomingExtras?: InvitationExtras;
+  existingExtras?: InvitationExtras;
+  boundPass?: EventPassOrder | null;
+}): Promise<InvitationExtras | undefined> {
+  if (!params.incomingExtras && !params.existingExtras && !params.boundPass) return undefined;
+  if (isAdminOrDevBypass(params.perms)) {
+    const allAddons = ADDON_CATALOG.map((a) => a.id);
+    return { ...(params.existingExtras ?? {}), ...(params.incomingExtras ?? {}), enabledAddons: allAddons };
+  }
+  const verifiedSet = new Set<AddonId>(params.existingExtras?.enabledAddons ?? []);
+  if (params.boundPass) {
+    for (const a of params.boundPass.addons) verifiedSet.add(a);
+  }
+  if (params.invitationId) {
+    const paidAddons = await EventPassStore.listAddonsForInvitation(params.invitationId, params.userId);
+    for (const a of paidAddons) verifiedSet.add(a);
+  }
+  const merged = { ...(params.existingExtras ?? {}), ...(params.incomingExtras ?? {}) };
+  merged.enabledAddons = [...verifiedSet];
+  if (verifiedSet.has("forever-archive")) merged.archiveYears = 5;
+  return merged;
 }
 
 export async function evaluatePublishGate(input: PublishGateInput): Promise<PublishGateResult> {

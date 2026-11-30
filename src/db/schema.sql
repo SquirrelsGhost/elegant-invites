@@ -69,6 +69,7 @@ CREATE TABLE IF NOT EXISTS ei_invitations (
   published BOOLEAN NOT NULL DEFAULT FALSE,
   white_label BOOLEAN NOT NULL DEFAULT FALSE,
   concierge_requested BOOLEAN NOT NULL DEFAULT FALSE,
+  extras_json JSONB NOT NULL DEFAULT '{}'::jsonb,
   created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
   updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
@@ -93,6 +94,8 @@ CREATE TABLE IF NOT EXISTS ei_orders (
   canonical_email TEXT,
   customer_email TEXT,
   tier TEXT NOT NULL CHECK (tier IN ('essential', 'signature', 'royal')),
+  order_kind TEXT NOT NULL DEFAULT 'pass',
+  addons_json JSONB NOT NULL DEFAULT '[]'::jsonb,
   template_slug TEXT,
   invitation_id TEXT,
   stripe_payment_intent_id TEXT,
@@ -131,3 +134,26 @@ CREATE TABLE IF NOT EXISTS ei_photos (
   created_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 CREATE INDEX IF NOT EXISTS idx_ei_photos_slug_created ON ei_photos (invite_slug, created_at DESC);
+
+CREATE TABLE IF NOT EXISTS ei_custom_requests (
+  id TEXT PRIMARY KEY,
+  user_id TEXT,
+  invitation_id TEXT,
+  package_id TEXT NOT NULL,
+  name TEXT NOT NULL,
+  email TEXT NOT NULL,
+  phone TEXT NOT NULL DEFAULT '',
+  event_type TEXT NOT NULL DEFAULT '',
+  event_date TEXT NOT NULL DEFAULT '',
+  guest_count INTEGER,
+  budget_eur INTEGER,
+  desired_domain TEXT NOT NULL DEFAULT '',
+  details TEXT NOT NULL DEFAULT '',
+  locale TEXT NOT NULL DEFAULT 'EN',
+  status TEXT NOT NULL DEFAULT 'new',
+  stripe_order_id TEXT,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS idx_ei_custom_requests_status ON ei_custom_requests (status, created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_ei_custom_requests_user ON ei_custom_requests (user_id);

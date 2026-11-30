@@ -3,6 +3,7 @@ import { dirname, join } from "node:path";
 import { isStrictRuntime } from "@/lib/sicherheit/hmacKey";
 import type { CustomerAccount } from "@/types/auth.types";
 import type { InvitationRecord, RsvpSubmission } from "@/types/invite.types";
+import type { AddonId, CustomRequestRecord, OrderKind } from "@/types/upsell.types";
 
 export interface LocalOrderRecord {
   orderId: string;
@@ -10,6 +11,8 @@ export interface LocalOrderRecord {
   canonicalEmail: string | null;
   customerEmail: string | null;
   tier: string;
+  orderKind?: OrderKind;
+  addons?: AddonId[];
   templateSlug: string | null;
   invitationId: string | null;
   paymentIntentId: string | null;
@@ -50,6 +53,7 @@ export interface LocalDevVaultState {
   invitations: Record<string, InvitationRecord>;
   authTokens: Record<string, LocalAuthTokenRecord>;
   photos: Record<string, LocalPhotoRecord>;
+  customRequests: Record<string, CustomRequestRecord>;
 }
 
 const STORE_KEY = Symbol.for("elegant-invites.localDevVault.state");
@@ -76,6 +80,7 @@ function createEmptyState(): LocalDevVaultState {
     invitations: Object.create(null) as Record<string, InvitationRecord>,
     authTokens: Object.create(null) as Record<string, LocalAuthTokenRecord>,
     photos: Object.create(null) as Record<string, LocalPhotoRecord>,
+    customRequests: Object.create(null) as Record<string, CustomRequestRecord>,
   };
 }
 
@@ -88,6 +93,7 @@ function sanitizeState(raw: Partial<LocalDevVaultState> | null | undefined): Loc
     invitations: sanitizeRecordMap<InvitationRecord>(raw.invitations),
     authTokens: sanitizeRecordMap<LocalAuthTokenRecord>(raw.authTokens),
     photos: sanitizeRecordMap<LocalPhotoRecord>(raw.photos),
+    customRequests: sanitizeRecordMap<CustomRequestRecord>(raw.customRequests),
   };
 }
 

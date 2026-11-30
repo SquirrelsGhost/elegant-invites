@@ -97,6 +97,7 @@ export function recordToDraftState(rec: InvitationRecord): StudioDraftState {
     published: rec.published,
     whiteLabel: rec.whiteLabel,
     conciergeRequested: rec.conciergeRequested,
+    ...(rec.extras ? { extras: rec.extras } : {}),
   };
 }
 
@@ -129,5 +130,9 @@ export function draftToExperienceData(draft: StudioDraftState): InviteExperience
     whiteLabel: draft.whiteLabel === true,
     photoLimit: draft.tier ? (getPricingTier(draft.tier)?.photoLimit ?? 0) : 500,
     isDemo: false,
+    subEvents: draft.extras?.subEvents?.length ? draft.extras.subEvents : undefined,
+    giftRegistry: draft.extras?.giftRegistry?.enabled ? draft.extras.giftRegistry : null,
+    seatingLookupEnabled: Boolean(draft.extras?.seatingLookupEnabled && draft.extras?.guestList?.length),
+    extraLocales: draft.extras?.extraLocales?.length ? draft.extras.extraLocales : undefined,
   };
 }

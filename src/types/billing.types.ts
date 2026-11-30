@@ -1,4 +1,5 @@
 import type { PricingTierId } from "@/types/invite.types";
+import type { AddonId, OrderKind } from "@/types/upsell.types";
 
 export type OrderStatus = "paid" | "refunded" | "upgraded";
 
@@ -8,6 +9,8 @@ export interface EventPassOrder {
   canonicalEmail: string | null;
   customerEmail: string | null;
   tier: PricingTierId;
+  orderKind: OrderKind;
+  addons: AddonId[];
   templateSlug: string | null;
   invitationId: string | null;
   paymentIntentId: string | null;
@@ -25,6 +28,8 @@ export interface RecordPaidOrderInput {
   canonicalEmail: string | null;
   customerEmail: string | null;
   tier: PricingTierId;
+  orderKind?: OrderKind;
+  addons?: AddonId[];
   templateSlug: string | null;
   invitationId: string | null;
   paymentIntentId: string | null;

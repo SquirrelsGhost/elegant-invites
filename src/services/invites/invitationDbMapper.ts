@@ -3,6 +3,7 @@ import { ensureTableReady } from "@/db/ensureTableReady";
 import type { Locale } from "@/lib/localeCatalog";
 import { normalizeLocale } from "@/lib/seoLocales";
 import type { EnvelopeStyle, InvitationRecord, InvitationScheduleItem, PricingTierId } from "@/types/invite.types";
+import type { InvitationExtras } from "@/types/upsell.types";
 
 export interface InvitationRow {
   id: string;
@@ -30,6 +31,7 @@ export interface InvitationRow {
   published: boolean;
   white_label: boolean;
   concierge_requested: boolean;
+  extras_json: InvitationExtras | string | null;
   created_at: Date;
   updated_at: Date;
 }
@@ -61,6 +63,7 @@ const SCHEMA_SQL = `
     published BOOLEAN NOT NULL DEFAULT FALSE,
     white_label BOOLEAN NOT NULL DEFAULT FALSE,
     concierge_requested BOOLEAN NOT NULL DEFAULT FALSE,
+    extras_json JSONB NOT NULL DEFAULT '{}'::jsonb,
     created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
     updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
   );
@@ -76,6 +79,7 @@ const SCHEMA_SQL = `
   ALTER TABLE ei_invitations ADD COLUMN IF NOT EXISTS schedule_json JSONB NOT NULL DEFAULT '[]'::jsonb;
   ALTER TABLE ei_invitations ADD COLUMN IF NOT EXISTS secondary_locale TEXT;
   ALTER TABLE ei_invitations ADD COLUMN IF NOT EXISTS concierge_requested BOOLEAN NOT NULL DEFAULT FALSE;
+  ALTER TABLE ei_invitations ADD COLUMN IF NOT EXISTS extras_json JSONB NOT NULL DEFAULT '{}'::jsonb;
   CREATE INDEX IF NOT EXISTS idx_ei_invitations_owner ON ei_invitations (owner_user_id);
 `;
 
@@ -94,6 +98,16 @@ export function mapInvitationRow(r: InvitationRow): InvitationRecord {
   const sec = normalizeLocale(r.secondary_locale);
   const env = (r.envelope_style === "ribbon" || r.envelope_style === "minimal" ? r.envelope_style : "wax-seal") as EnvelopeStyle;
   const tier = (r.tier === "signature" || r.tier === "royal" ? r.tier : "essential") as PricingTierId;
+  let extras: InvitationExtras | undefined;
+  if (r.extras_json && typeof r.extras_json === "object" && !Array.isArray(r.extras_json)) {
+    extras = r.extras_json;
+  } else if (typeof r.extras_json === "string" && r.extras_json.startsWith("{")) {
+    try {
+      extras = JSON.parse(r.extras_json) as InvitationExtras;
+    } catch {
+      extras = undefined;
+    }
+  }
 
   return {
     id: r.id,
@@ -121,6 +135,7 @@ export function mapInvitationRow(r: InvitationRow): InvitationRecord {
     published: r.published,
     whiteLabel: r.white_label,
     conciergeRequested: r.concierge_requested,
+    ...(extras && Object.keys(extras).length > 0 ? { extras } : {}),
     createdAt: r.created_at.toISOString(),
     updatedAt: r.updated_at.toISOString(),
   };

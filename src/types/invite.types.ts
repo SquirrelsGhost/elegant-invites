@@ -1,4 +1,5 @@
 import type { Locale } from "@/lib/localeCatalog";
+import type { GiftRegistryConfig, InvitationExtras, SubEventItem, VipGuestContextData } from "@/types/upsell.types";
 
 export type EventCategory = "wedding" | "engagement" | "sunnet" | "kina" | "vip-soiree";
 
@@ -95,6 +96,11 @@ export interface InviteExperienceData {
   whiteLabel: boolean;
   photoLimit: number | "unlimited";
   isDemo: boolean;
+  subEvents?: SubEventItem[];
+  giftRegistry?: GiftRegistryConfig | null;
+  seatingLookupEnabled?: boolean;
+  extraLocales?: Locale[];
+  vipGuest?: VipGuestContextData | null;
 }
 
 export interface GuestPhotoMeta {
@@ -136,6 +142,7 @@ export interface InvitationRecord {
   published: boolean;
   whiteLabel: boolean;
   conciergeRequested: boolean;
+  extras?: InvitationExtras;
   createdAt: string;
   updatedAt: string;
 }
@@ -164,6 +171,7 @@ export interface CreateInvitationInput {
   published?: boolean;
   whiteLabel?: boolean;
   conciergeRequested?: boolean;
+  extras?: InvitationExtras;
 }
 
 export type UpdateInvitationInput = Partial<CreateInvitationInput>;

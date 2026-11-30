@@ -1,4 +1,5 @@
 import { TEMPLATE_SLUGS } from "@/lib/constants";
+import { cleanInvitationExtras } from "@/lib/inviteExtrasValidation";
 import { sanitizeSlug } from "@/lib/inviteUtils";
 import { normalizeLocale, type Locale } from "@/lib/seoLocales";
 import type {
@@ -106,6 +107,7 @@ export function parseCreateInvitationBody(
       published: body.published === true,
       whiteLabel: body.whiteLabel === true,
       conciergeRequested: body.conciergeRequested === true,
+      ...(body.extras !== undefined ? { extras: cleanInvitationExtras(body.extras) } : {}),
     },
   };
 }
@@ -148,5 +150,6 @@ export function parsePatchInvitationBody(
   if (typeof body.published === "boolean") patch.published = body.published;
   if (typeof body.whiteLabel === "boolean") patch.whiteLabel = body.whiteLabel;
   if (typeof body.conciergeRequested === "boolean") patch.conciergeRequested = body.conciergeRequested;
+  if (body.extras !== undefined) patch.extras = cleanInvitationExtras(body.extras);
   return { ok: true, data: patch };
 }

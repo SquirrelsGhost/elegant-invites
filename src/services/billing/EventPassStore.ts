@@ -10,9 +10,12 @@ import { localEventPassOps } from "@/services/billing/eventPassLocalStore";
 import { InvitationStore } from "@/services/invites/InvitationStore";
 import { CustomerAccountStore } from "@/services/sicherheit/CustomerAccountStore";
 import type { EventPassOrder, RecordPaidOrderInput } from "@/types/billing.types";
+import type { AddonId } from "@/types/upsell.types";
 
 async function syncUserPermissions(userId: string): Promise<void> {
-  const activeOrders = (await EventPassStore.listByUser(userId)).filter((o) => o.status === "paid");
+  const activeOrders = (await EventPassStore.listByUser(userId)).filter(
+    (o) => o.status === "paid" && (o.orderKind === "pass" || o.orderKind === "agency_pack"),
+  );
   await CustomerAccountStore.setPermissions(userId, permissionsForTiers(activeOrders.map((o) => o.tier)));
 }
 
@@ -23,13 +26,14 @@ export class EventPassStore {
     await ensureOrdersTable(pool);
     const { rows } = await pool.query<OrderRow>(
       `INSERT INTO ei_orders (
-        order_id, user_id, canonical_email, customer_email, tier, template_slug,
+        order_id, user_id, canonical_email, customer_email, tier, order_kind, addons_json, template_slug,
         invitation_id, stripe_payment_intent_id, invoice_url, upgraded_from_order_id,
         amount_cents, currency, status
-      ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, 'eur', 'paid')
+      ) VALUES ($1, $2, $3, $4, $5, $6, $7::jsonb, $8, $9, $10, $11, $12, $13, 'eur', 'paid')
       ON CONFLICT (order_id) DO NOTHING RETURNING *`,
       [
         input.orderId, input.userId, input.canonicalEmail, input.customerEmail, input.tier,
+        input.orderKind ?? "pass", JSON.stringify(input.addons ?? []),
         input.templateSlug, input.invitationId, input.paymentIntentId, input.invoiceUrl,
         input.upgradedFromOrderId, input.amountCents,
       ],
@@ -60,15 +64,28 @@ export class EventPassStore {
   static async listAvailablePasses(userId: string): Promise<EventPassOrder[]> {
     const all = await EventPassStore.listByUser(userId);
     return all
-      .filter((o) => o.status === "paid" && !o.invitationId)
+      .filter((o) => o.status === "paid" && !o.invitationId && (o.orderKind === "pass" || o.orderKind === "agency_pack"))
       .sort((a, b) => TIER_RANK[b.tier] - TIER_RANK[a.tier] || a.createdAt.localeCompare(b.createdAt));
   }
 
   static async findActivePassForInvitation(invitationId: string, userId: string): Promise<EventPassOrder | null> {
     const all = await EventPassStore.listByUser(userId);
-    const matches = all.filter((o) => o.status === "paid" && o.invitationId === invitationId);
+    const matches = all.filter(
+      (o) => o.status === "paid" && o.invitationId === invitationId && (o.orderKind === "pass" || o.orderKind === "agency_pack"),
+    );
     matches.sort((a, b) => TIER_RANK[b.tier] - TIER_RANK[a.tier]);
     return matches[0] ?? null;
+  }
+
+  static async listAddonsForInvitation(invitationId: string, userId: string): Promise<AddonId[]> {
+    const all = await EventPassStore.listByUser(userId);
+    const set = new Set<AddonId>();
+    for (const o of all) {
+      if ((o.status === "paid" || o.status === "upgraded") && o.invitationId === invitationId) {
+        for (const a of o.addons) set.add(a);
+      }
+    }
+    return [...set];
   }
 
   static async claimUnlinkedOrdersByEmail(userId: string, canonicalEmail: string): Promise<EventPassOrder[]> {
@@ -154,7 +171,7 @@ export class EventPassStore {
     const { rows } = await pool.query<OrderRow>(
       `WITH candidate AS (
          SELECT order_id FROM ei_orders
-         WHERE user_id = $1 AND status = 'paid' AND invitation_id IS NULL
+         WHERE user_id = $1 AND status = 'paid' AND invitation_id IS NULL AND order_kind IN ('pass', 'agency_pack')
          ORDER BY CASE tier WHEN 'royal' THEN 3 WHEN 'signature' THEN 2 ELSE 1 END DESC, created_at ASC
          LIMIT 1
          FOR UPDATE SKIP LOCKED
@@ -189,9 +206,9 @@ export class EventPassStore {
   static async revokeByPaymentIntentOrOrder(paymentIntentId: string | null, orderId: string | null): Promise<EventPassOrder | null> {
     if (!paymentIntentId && !orderId) return null;
     const pool = getPool();
-    let revoked: EventPassOrder | null;
+    let revokedList: EventPassOrder[];
     if (!pool) {
-      revoked = localEventPassOps.revoke(paymentIntentId, orderId);
+      revokedList = localEventPassOps.revoke(paymentIntentId, orderId);
     } else {
       await ensureOrdersTable(pool);
       const { rows } = await pool.query<OrderRow>(
@@ -200,16 +217,22 @@ export class EventPassStore {
          RETURNING *`,
         [orderId, paymentIntentId],
       );
-      revoked = rows[0] ? mapOrderRow(rows[0]) : null;
+      revokedList = rows.map(mapOrderRow);
     }
-    if (!revoked) return null;
-    if (revoked.userId) await syncUserPermissions(revoked.userId);
-    if (revoked.invitationId && revoked.userId) {
-      const remaining = await EventPassStore.findActivePassForInvitation(revoked.invitationId, revoked.userId);
-      if (!remaining) await InvitationStore.unpublishById(revoked.invitationId);
-    } else if (revoked.invitationId) {
-      await InvitationStore.unpublishById(revoked.invitationId);
+    if (revokedList.length === 0) return null;
+    const syncedUsers = new Set<string>();
+    for (const revoked of revokedList) {
+      if (revoked.userId && !syncedUsers.has(revoked.userId)) {
+        syncedUsers.add(revoked.userId);
+        await syncUserPermissions(revoked.userId);
+      }
+      if (revoked.invitationId && revoked.userId) {
+        const remaining = await EventPassStore.findActivePassForInvitation(revoked.invitationId, revoked.userId);
+        if (!remaining) await InvitationStore.unpublishById(revoked.invitationId);
+      } else if (revoked.invitationId) {
+        await InvitationStore.unpublishById(revoked.invitationId);
+      }
     }
-    return revoked;
+    return revokedList[0];
   }
 }

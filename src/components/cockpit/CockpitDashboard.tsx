@@ -5,8 +5,11 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Crown, ExternalLink, LogOut, ShieldCheck } from "lucide-react";
+import CockpitCustomRequestsCard from "@/components/cockpit/CockpitCustomRequestsCard";
+import CockpitPostEventCard from "@/components/cockpit/CockpitPostEventCard";
 import type { EventPassOrder } from "@/types/billing.types";
 import type { PricingTierId } from "@/types/invite.types";
+import type { CustomRequestRecord, CustomRequestStatus } from "@/types/upsell.types";
 
 interface CockpitDashboardProps {
   userName: string;
@@ -32,6 +35,9 @@ interface CockpitOverviewData {
   photosCount: number;
   conciergeRequests: ConciergeItem[];
   recentOrders: EventPassOrder[];
+  customRequests: CustomRequestRecord[];
+  openCustomRequestsCount: number;
+  postEventCandidatesCount: number;
 }
 
 export default function CockpitDashboard({ userName }: CockpitDashboardProps) {
@@ -60,10 +66,21 @@ export default function CockpitDashboard({ userName }: CockpitDashboardProps) {
     }
   }
 
+  function handleRequestStatus(id: string, status: CustomRequestStatus) {
+    setData((prev) =>
+      prev
+        ? {
+            ...prev,
+            customRequests: prev.customRequests.map((r) => (r.id === id ? { ...r, status } : r)),
+          }
+        : prev,
+    );
+  }
+
   const kpis = [
     { label: "Revenue", val: data ? `€${data.totalRevenueEur}` : "…" },
     { label: "Active Passes", val: data ? String(data.paidOrdersCount) : "…" },
-    { label: "Accounts", val: data ? String(data.usersCount) : "…" },
+    { label: "Atelier Requests", val: data ? String(data.openCustomRequestsCount) : "…" },
     { label: "Published / Total", val: data ? `${data.publishedInvitationsCount} / ${data.invitationsCount}` : "…" },
     { label: "Guest RSVPs", val: data ? String(data.rsvpCount) : "…" },
     { label: "Guest Photos", val: data ? String(data.photosCount) : "…" },
@@ -102,6 +119,13 @@ export default function CockpitDashboard({ userName }: CockpitDashboardProps) {
         ))}
       </div>
 
+      <CockpitPostEventCard
+        candidatesCount={data?.postEventCandidatesCount ?? 0}
+        onSent={() => setData((prev) => (prev ? { ...prev, postEventCandidatesCount: 0 } : prev))}
+      />
+
+      <CockpitCustomRequestsCard requests={data?.customRequests ?? []} onStatusUpdated={handleRequestStatus} />
+
       <div className="grid gap-6 lg:grid-cols-2">
         <div className="rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-6">
           <h2 className="flex items-center gap-2 font-editorial text-2xl font-semibold text-[var(--ink)]">
@@ -127,7 +151,7 @@ export default function CockpitDashboard({ userName }: CockpitDashboardProps) {
         </div>
 
         <div className="rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-6">
-          <h2 className="font-editorial text-2xl font-semibold text-[var(--ink)]">Recent Event Passes</h2>
+          <h2 className="font-editorial text-2xl font-semibold text-[var(--ink)]">Recent Orders & Add-Ons</h2>
           {!data || data.recentOrders.length === 0 ? (
             <p className="mt-4 text-xs text-[var(--ink-muted)]">No orders recorded yet.</p>
           ) : (
@@ -135,8 +159,13 @@ export default function CockpitDashboard({ userName }: CockpitDashboardProps) {
               {data.recentOrders.map((o) => (
                 <li key={o.orderId} className="flex items-center justify-between gap-3 py-3">
                   <div>
-                    <p className="font-semibold capitalize text-[var(--ink)]">{o.tier} · €{(o.amountCents / 100).toFixed(0)} · {o.status}</p>
-                    <p className="text-[var(--ink-muted)]">{o.customerEmail ?? "Guest"} · {new Date(o.createdAt).toLocaleDateString()}</p>
+                    <p className="font-semibold capitalize text-[var(--ink)]">
+                      {o.orderKind === "pass" ? o.tier : o.orderKind.replace("_", " ")} · €{(o.amountCents / 100).toFixed(0)} · {o.status}
+                    </p>
+                    <p className="text-[var(--ink-muted)]">
+                      {o.customerEmail ?? "Guest"} · {new Date(o.createdAt).toLocaleDateString()}
+                      {o.addons.length > 0 ? ` · +${o.addons.join(", ")}` : ""}
+                    </p>
                   </div>
                   {o.invoiceUrl && (
                     <a href={o.invoiceUrl} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 font-semibold text-[var(--accent)]">

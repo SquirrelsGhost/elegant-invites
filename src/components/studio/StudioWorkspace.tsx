@@ -5,15 +5,18 @@ import { useCallback, useEffect, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import SpotlightCard from "@/components/motion/SpotlightCard";
 import StudioEditorForm from "@/components/studio/StudioEditorForm";
+import StudioExtrasPanel from "@/components/studio/StudioExtrasPanel";
 import StudioPhonePreview from "@/components/studio/StudioPhonePreview";
 import StudioPhotosPanel from "@/components/studio/StudioPhotosPanel";
 import StudioRsvpPanel from "@/components/studio/StudioRsvpPanel";
 import { buildDraftFromTemplate, recordToDraftState, type StudioDraftState } from "@/components/studio/studioDraftHelper";
 import type { Locale } from "@/lib/localeCatalog";
 import { getPhotoWallCopy } from "@/translations/photoWallCopy";
+import { getUpsellCopy } from "@/translations/upsellCopy";
 import type { ITranslation } from "@/translations/ITranslation";
 import type { EventPassOrder } from "@/types/billing.types";
 import type { InvitationRecord, PricingTierId } from "@/types/invite.types";
+import type { AddonId } from "@/types/upsell.types";
 
 interface StudioWorkspaceProps {
   userName: string;
@@ -27,6 +30,7 @@ interface StudioWorkspaceProps {
 interface StudioApiPayload {
   invitations: InvitationRecord[];
   passByInvitationId: Record<string, PricingTierId>;
+  addonsByInvitationId: Record<string, AddonId[]>;
   availablePasses: EventPassOrder[];
   canPublish: boolean;
   canWhiteLabel: boolean;
@@ -44,11 +48,13 @@ export default function StudioWorkspace({
   const [invitations, setInvitations] = useState<InvitationRecord[]>([]);
   const [draft, setDraft] = useState<StudioDraftState>(() => buildDraftFromTemplate(initialTemplateSlug, locale));
   const [passByInvitationId, setPassByInvitationId] = useState<Record<string, PricingTierId>>({});
+  const [addonsByInvitationId, setAddonsByInvitationId] = useState<Record<string, AddonId[]>>({});
   const [availablePasses, setAvailablePasses] = useState<EventPassOrder[]>([]);
   const [isAdminOrDev, setIsAdminOrDev] = useState(false);
-  const [tab, setTab] = useState<"editor" | "rsvps" | "photos">("editor");
+  const [tab, setTab] = useState<"editor" | "rsvps" | "photos" | "extras">("editor");
   const [saving, setSaving] = useState(false);
   const photoCopy = getPhotoWallCopy(locale);
+  const upsellCopy = getUpsellCopy(locale);
   const [newDraftNonce, setNewDraftNonce] = useState(0);
   const [statusMsg, setStatusMsg] = useState<string | null>(null);
   const [checkoutBanner, setCheckoutBanner] = useState<string | null>(
@@ -61,6 +67,7 @@ export default function StudioWorkspace({
     if (!json.success || !json.data) return;
     setInvitations(json.data.invitations);
     setPassByInvitationId(json.data.passByInvitationId ?? {});
+    setAddonsByInvitationId(json.data.addonsByInvitationId ?? {});
     setAvailablePasses(json.data.availablePasses ?? []);
     setIsAdminOrDev(Boolean(json.data.isAdminOrDev));
     const preferred = selectInvitationId
@@ -201,10 +208,17 @@ export default function StudioWorkspace({
             >
               {copy.newInvite}
             </button>
-            <div className="flex rounded-full border border-[var(--border)] bg-[var(--surface-muted)]/70 p-1">
-              {(["editor", "rsvps", "photos"] as const).map((tKey) => {
+            <div className="flex flex-wrap rounded-full border border-[var(--border)] bg-[var(--surface-muted)]/70 p-1">
+              {(["editor", "rsvps", "photos", "extras"] as const).map((tKey) => {
                 const active = tab === tKey;
-                const label = tKey === "editor" ? copy.tabEditor : tKey === "rsvps" ? copy.tabRsvps : photoCopy.studioTabLabel;
+                const label =
+                  tKey === "editor"
+                    ? copy.tabEditor
+                    : tKey === "rsvps"
+                      ? copy.tabRsvps
+                      : tKey === "photos"
+                        ? photoCopy.studioTabLabel
+                        : upsellCopy.studioExtras.tabLabel;
                 return (
                   <button
                     key={tKey}
@@ -280,7 +294,7 @@ export default function StudioWorkspace({
               copy={copy}
             />
           </motion.div>
-        ) : (
+        ) : tab === "photos" ? (
           <motion.div
             key="studio-photos"
             initial={{ opacity: 0, y: 12 }}
@@ -289,6 +303,23 @@ export default function StudioWorkspace({
             transition={{ duration: 0.28 }}
           >
             <StudioPhotosPanel invitationId={draft.id} slug={draft.slug} locale={draft.locale} />
+          </motion.div>
+        ) : (
+          <motion.div
+            key="studio-extras"
+            initial={{ opacity: 0, y: 12 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -10 }}
+            transition={{ duration: 0.28 }}
+          >
+            <StudioExtrasPanel
+              draft={draft}
+              locale={locale}
+              unlockedAddons={draft.id ? (addonsByInvitationId[draft.id] ?? []) : []}
+              isAdminOrDev={isAdminOrDev}
+              onUpdateExtras={(patch) => setDraft((prev) => ({ ...prev, extras: { ...prev.extras, ...patch } }))}
+              onSaveBeforeCheckout={() => saveDraftAndReturnId(false)}
+            />
           </motion.div>
         )}
       </AnimatePresence>

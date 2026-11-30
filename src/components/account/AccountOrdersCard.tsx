@@ -23,13 +23,29 @@ export default function AccountOrdersCard({ orders, copy }: AccountOrdersCardPro
             <li key={order.orderId} className="flex flex-wrap items-center justify-between gap-3 py-3.5">
               <div>
                 <div className="font-semibold capitalize text-[var(--ink)]">
-                  {order.tier} Pass · €{(order.amountCents / 100).toFixed(0)}
+                  {order.orderKind === "addon"
+                    ? "Atelier Add-Ons"
+                    : order.orderKind === "agency_pack"
+                      ? "Partner Royal Credit"
+                      : order.orderKind === "bespoke"
+                        ? "Bespoke Atelier Service"
+                        : `${order.tier} Pass`}{" "}
+                  · €{(order.amountCents / 100).toFixed(0)}
                 </div>
                 <div className="mt-0.5 text-[var(--ink-muted)]">
                   {new Date(order.createdAt).toLocaleDateString()} ·{" "}
                   <span className="uppercase">{order.status}</span>
-                  {order.invitationId ? " · Bound to invitation" : " · Ready in Studio"}
+                  {order.invitationId ? " · Bound to invitation" : order.orderKind === "pass" || order.orderKind === "agency_pack" ? " · Ready in Studio" : ""}
                 </div>
+                {order.addons.length > 0 && (
+                  <div className="mt-1.5 flex flex-wrap gap-1">
+                    {order.addons.map((a) => (
+                      <span key={a} className="rounded-full border border-[var(--border)] px-2 py-0.5 text-[10px] font-semibold text-[var(--accent)]">
+                        {a}
+                      </span>
+                    ))}
+                  </div>
+                )}
               </div>
               {order.invoiceUrl && (
                 <a

@@ -3,7 +3,12 @@ import { err, ok } from "@/lib/api";
 import { parseCreateInvitationBody } from "@/lib/inviteValidation";
 import { readBoundedJsonObject } from "@/lib/sicherheit/requestGuard";
 import { EventPassStore } from "@/services/billing/EventPassStore";
-import { evaluatePublishGate, isAdminOrDevBypass, resolveStudioState } from "@/services/billing/studioEntitlements";
+import {
+  evaluatePublishGate,
+  isAdminOrDevBypass,
+  resolveStudioState,
+  sanitizeVerifiedExtrasForWrite,
+} from "@/services/billing/studioEntitlements";
 import { InvitationStore } from "@/services/invites/InvitationStore";
 import { MailService } from "@/services/mail/MailService";
 import { CustomerAccountStore } from "@/services/sicherheit/CustomerAccountStore";
@@ -47,9 +52,16 @@ export async function POST(req: Request): Promise<Response> {
     });
     if (!gate.ok) return err(gate.error, gate.status);
 
+    const verifiedExtras = await sanitizeVerifiedExtrasForWrite({
+      userId,
+      perms,
+      incomingExtras: parsed.data.extras,
+      boundPass: gate.boundPass,
+    });
+    const basePayload = { ...parsed.data, ...(verifiedExtras ? { extras: verifiedExtras } : {}) };
     const payload = parsed.data.published
-      ? { ...parsed.data, tier: gate.effectiveTier }
-      : { ...parsed.data, tier: gate.effectiveTier, whiteLabel: false, conciergeRequested: false };
+      ? { ...basePayload, tier: gate.effectiveTier }
+      : { ...basePayload, tier: gate.effectiveTier, whiteLabel: false, conciergeRequested: false };
 
     const created = await InvitationStore.create(userId, payload);
     if (!created.ok) return err(created.error, created.status);

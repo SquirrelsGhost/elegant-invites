@@ -51,6 +51,11 @@ const { getHayalPerdesiCopy } = await import("../src/translations/hayalPerdesiCo
 const { getAlhambraSapphireCopy } = await import("../src/translations/alhambraSapphireCopy.ts");
 const { getPeonyAquarelleCopy } = await import("../src/translations/peonyAquarelleCopy.ts");
 const { getOpalineAuraCopy } = await import("../src/translations/opalineAuraCopy.ts");
+const { computeAddonsTotalEur, normalizeAddonIds } = await import("../src/lib/upsellCatalog.ts");
+const { cleanInvitationExtras } = await import("../src/lib/inviteExtrasValidation.ts");
+const { recordToExperienceData } = await import("../src/lib/inviteUtils.ts");
+const { CustomRequestStore } = await import("../src/services/upsells/CustomRequestStore.ts");
+const { getUpsellCopy } = await import("../src/translations/upsellCopy.ts");
 
 function solveTestPow(ts = Date.now()) {
   for (let nonce = 0; nonce < 500_000; nonce++) {
@@ -674,5 +679,200 @@ describe("Elegant Invites — Pycie Zero-Trust & Multi-Tenant Billing Suite", ()
     assert.ok(ordersSummary.totalRevenueCents >= 2900);
     const invSummary = await InvitationStore.getAdminSummary();
     assert.ok(invSummary.totalCount >= 1);
+  });
+
+  it("13. Upsell ecosystem: policies, catalog, webhook modes, 10x agency refund, CustomRequestStore, VIP privacy & 12 locales", async () => {
+    assert.equal(findPolicy("POST", "/api/custom-requests")?.access, "public");
+    assert.equal(findPolicy("POST", "/api/seating-lookup")?.access, "public");
+    assert.equal(findPolicy("PATCH", "/api/cockpit/requests/req_0123456789abcdef")?.access, "cockpit:*");
+    assert.equal(findPolicy("POST", "/api/cockpit/post-event-reminders")?.access, "cockpit:*");
+
+    const unauthCockpitReq = await proxy(
+      new NextRequest("https://elegant-invites.com/api/cockpit/requests/req_0123456789abcdef", {
+        method: "PATCH",
+        headers: { origin: "https://elegant-invites.com" },
+      }),
+    );
+    assert.equal(unauthCockpitReq.status, 401);
+
+    const normalizedAddons = normalizeAddonIds(["multi-event", "invalid-x", "print-suite", "multi-event"]);
+    assert.deepEqual(normalizedAddons, ["multi-event", "print-suite"]);
+    assert.equal(computeAddonsTotalEur(normalizedAddons), 48);
+
+    const pow = solveTestPow();
+    const reg = await CustomerAuthService.register({
+      name: "Upsell Couple",
+      email: "upsell-suite-test@gmail.com",
+      password: "UpsellStrongPass2026!",
+      powTs: pow.powTs,
+      powNonce: pow.powNonce,
+      userAgent: "TestUA",
+      ip: "198.51.100.99",
+    });
+    assert.equal(reg.status, "ok");
+    if (reg.status !== "ok") return;
+
+    const inv = await InvitationStore.create(reg.userId, {
+      slug: "upsell-couple-test",
+      templateSlug: "velvet-champagne-wedding",
+      title: "Upsell Couple",
+      hostsLine: "Selin & Emre",
+      headline: "Welcome",
+      eventDateIso: "2025-01-10T18:00:00Z",
+      dateLabel: "Jan 10, 2025",
+      timeLabel: "18:00",
+      venueName: "Palace",
+      venueCity: "Istanbul",
+      venueAddress: "",
+      mapsUrl: "",
+      dressCode: "Black Tie",
+      hostNote: "",
+      monogram: "S & E",
+      envelopeStyle: "wax-seal",
+      schedule: [],
+      locale: "DE",
+      secondaryLocale: "TR",
+      published: true,
+    });
+    assert.equal(inv.ok, true);
+    if (!inv.ok) return;
+
+    const whSecret = "whsec_test_secret_elegant_invites_0123456789";
+    process.env.STRIPE_WEBHOOK_SECRET = whSecret;
+    process.env.STRIPE_SECRET_KEY = "sk_test_dummy_configured_key_for_gating";
+
+    // Standalone addons_only order must NOT grant a pass credit, but MUST unlock add-ons
+    const addonsBody = JSON.stringify({
+      id: "evt_addons_1",
+      type: "checkout.session.completed",
+      data: {
+        object: {
+          id: "cs_test_addons_only_1",
+          payment_status: "paid",
+          amount_total: 4800,
+          payment_intent: "pi_test_addons_1",
+          customer_email: "upsell-suite-test@gmail.com",
+          metadata: {
+            project: "elegant-invites",
+            checkout_mode: "addons_only",
+            tier: "essential",
+            addons: "multi-event,print-suite",
+            user_id: reg.userId,
+            invitationId: inv.record.id,
+          },
+        },
+      },
+    });
+    const aRes = await processStripeWebhookEvent(addonsBody, signWebhook(addonsBody, whSecret));
+    assert.equal(aRes.ok, true);
+    assert.equal((await EventPassStore.listAvailablePasses(reg.userId)).length, 0);
+    const unlockedAddons = await EventPassStore.listAddonsForInvitation(inv.record.id, reg.userId);
+    assert.deepEqual(unlockedAddons.sort(), ["multi-event", "print-suite"]);
+
+    // 10x Agency Pack grants 10 unassigned Royal credits & refund revokes all 10
+    const agencyBody = JSON.stringify({
+      id: "evt_agency_1",
+      type: "checkout.session.completed",
+      data: {
+        object: {
+          id: "cs_test_agency_pack_1",
+          payment_status: "paid",
+          amount_total: 39000,
+          payment_intent: "pi_test_agency_1",
+          customer_email: "upsell-suite-test@gmail.com",
+          metadata: {
+            project: "elegant-invites",
+            checkout_mode: "agency_pack",
+            tier: "royal",
+            user_id: reg.userId,
+          },
+        },
+      },
+    });
+    const agRes = await processStripeWebhookEvent(agencyBody, signWebhook(agencyBody, whSecret));
+    assert.equal(agRes.ok, true);
+    assert.equal((await EventPassStore.listAvailablePasses(reg.userId)).length, 10);
+
+    const agRefund = JSON.stringify({
+      id: "evt_agency_refund_1",
+      type: "charge.refunded",
+      data: { object: { id: "ch_ag_1", payment_intent: "pi_test_agency_1" } },
+    });
+    await processStripeWebhookEvent(agRefund, signWebhook(agRefund, whSecret));
+    assert.equal((await EventPassStore.listAvailablePasses(reg.userId)).length, 0);
+
+    // Bespoke checkout creates paid CustomRequestStore ticket
+    const bespokeBody = JSON.stringify({
+      id: "evt_bespoke_1",
+      type: "checkout.session.completed",
+      data: {
+        object: {
+          id: "cs_test_bespoke_1",
+          payment_status: "paid",
+          amount_total: 5900,
+          payment_intent: "pi_test_bespoke_1",
+          customer_email: "upsell-suite-test@gmail.com",
+          metadata: {
+            project: "elegant-invites",
+            checkout_mode: "bespoke_package",
+            bespoke_package: "done-for-you-setup",
+            tier: "royal",
+            user_id: reg.userId,
+          },
+        },
+      },
+    });
+    await processStripeWebhookEvent(bespokeBody, signWebhook(bespokeBody, whSecret));
+    const reqs = await CustomRequestStore.listRecent(10);
+    assert.equal(reqs.some((r) => r.stripeOrderId === "cs_test_bespoke_1" && r.status === "paid"), true);
+
+    // CustomRequestStore CRUD
+    const customReq = await CustomRequestStore.create({
+      userId: null,
+      invitationId: null,
+      packageId: "bespoke-design",
+      name: "Test Client",
+      email: "client@pycie.com",
+      phone: "+491700000",
+      eventType: "Wedding",
+      eventDate: "2027-08-14",
+      guestCount: 250,
+      budgetEur: 350,
+      desiredDomain: "selin-emre.de",
+      details: "Watercolor venue sketch",
+      locale: "DE",
+    });
+    const updatedReq = await CustomRequestStore.updateStatus(customReq.id, "quoted");
+    assert.equal(updatedReq?.status, "quoted");
+    assert.ok((await CustomRequestStore.countOpen()) >= 1);
+
+    // Sanitization & VIP privacy guard
+    const sanitizedExtras = cleanInvitationExtras({
+      subEvents: [{ label: "Kina", mapsUrl: "javascript:alert(1)" }],
+      giftRegistry: { enabled: true, title: "Gifts", paypalUrl: "javascript:evil()", wishlistUrl: "https://amazon.de/wish", iban: "de89 3704!" },
+      guestList: [{ name: "Familie Yilmaz", maxGuests: 99, tableLabel: "Tisch 14" }],
+    });
+    assert.equal(sanitizedExtras.subEvents?.[0]?.mapsUrl, "");
+    assert.equal(sanitizedExtras.giftRegistry?.paypalUrl, "");
+    assert.equal(sanitizedExtras.giftRegistry?.wishlistUrl, "https://amazon.de/wish");
+    assert.equal(sanitizedExtras.giftRegistry?.iban, "DE89 3704");
+    assert.equal(sanitizedExtras.guestList?.[0]?.maxGuests, 12);
+
+    const exp = recordToExperienceData({ ...inv.record, extras: sanitizedExtras }, {
+      code: "familie-yilmaz",
+      name: "Familie Yilmaz",
+      maxGuests: 4,
+      tableLabel: "Tisch 14",
+      vipNote: "",
+    });
+    assert.equal(Object.hasOwn(exp, "guestList"), false);
+    assert.equal(exp.vipGuest?.maxGuests, 4);
+
+    for (const loc of ALL_LOCALES) {
+      const c = getUpsellCopy(loc);
+      assert.ok(c.bumpsTitle.length > 0 && c.bespoke.title.length > 0 && c.guestModules.seatingTitle.length > 0);
+    }
+
+    delete process.env.STRIPE_SECRET_KEY;
   });
 });
