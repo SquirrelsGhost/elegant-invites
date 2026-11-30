@@ -9,6 +9,14 @@ import { getSessionUser } from "@/services/sicherheit/SessionUserService";
 
 const SESSION_ID_RE = /^cs_(?:test|live)_[a-zA-Z0-9]{10,120}$/;
 
+function maskEmail(email: string): string {
+  const at = email.indexOf("@");
+  if (at <= 0) return "";
+  const local = email.slice(0, at);
+  const domain = email.slice(at + 1);
+  return `${local.slice(0, 1)}***@${domain}`;
+}
+
 export async function GET(req: NextRequest): Promise<Response> {
   try {
     const sessionId = req.nextUrl.searchParams.get("session_id")?.trim() ?? "";
@@ -23,13 +31,15 @@ export async function GET(req: NextRequest): Promise<Response> {
 
     const tier = session.metadata?.tier ?? null;
     const invitationId = session.metadata?.invitationId ?? null;
+    const templateSlug = session.metadata?.templateSlug ?? null;
     if (session.payment_status !== "paid") {
-      return ok({ status: "pending", tier, invitationId, claimed: false, accountExists: false });
+      return ok({ status: "pending", tier, invitationId, templateSlug, claimed: false, accountExists: false, maskedEmail: null });
     }
 
     await fulfillStripeCheckoutSession(session);
     const rawEmail = session.customer_details?.email?.trim() || session.customer_email?.trim() || "";
     const canonical = rawEmail ? canonicalizeEmail(rawEmail) : null;
+    const maskedEmail = rawEmail ? maskEmail(rawEmail) : null;
     const user = await getSessionUser(req);
 
     if (user && !user.banned) {
@@ -43,8 +53,10 @@ export async function GET(req: NextRequest): Promise<Response> {
         status: "paid",
         tier,
         invitationId,
+        templateSlug,
         claimed: matchesOwner,
         accountExists: true,
+        maskedEmail,
       });
     }
 
@@ -53,8 +65,10 @@ export async function GET(req: NextRequest): Promise<Response> {
       status: "paid",
       tier,
       invitationId,
+      templateSlug,
       claimed: false,
       accountExists,
+      maskedEmail,
     });
   } catch (error) {
     console.error("[GET /api/checkout/verify]", error);

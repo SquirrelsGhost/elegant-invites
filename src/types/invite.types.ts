@@ -64,11 +64,7 @@ export interface InvitationTemplate {
   waxColor: string;
   envelopeBg: string;
   typographyMood: string;
-  tagline: {
-    EN: string;
-    DE: string;
-    TR: string;
-  };
+  tagline: Record<Locale, string>;
   preview: InvitationPreviewData;
 }
 
@@ -97,7 +93,21 @@ export interface InviteExperienceData {
   locale: Locale;
   secondaryLocale: Locale | null;
   whiteLabel: boolean;
+  photoLimit: number | "unlimited";
   isDemo: boolean;
+}
+
+export interface GuestPhotoMeta {
+  id: string;
+  inviteSlug: string;
+  guestName: string;
+  caption: string | null;
+  mimeType: string;
+  sizeBytes: number;
+  width: number | null;
+  height: number | null;
+  imageUrl: string;
+  createdAt: string;
 }
 
 export interface InvitationRecord {

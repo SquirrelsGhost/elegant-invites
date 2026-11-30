@@ -117,3 +117,17 @@ CREATE TABLE IF NOT EXISTS ei_auth_tokens (
   created_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 CREATE INDEX IF NOT EXISTS idx_ei_auth_tokens_user ON ei_auth_tokens (user_id, purpose);
+
+CREATE TABLE IF NOT EXISTS ei_photos (
+  id TEXT PRIMARY KEY,
+  invite_slug TEXT NOT NULL,
+  guest_name TEXT NOT NULL,
+  caption TEXT,
+  mime_type TEXT NOT NULL,
+  size_bytes INTEGER NOT NULL,
+  width INTEGER,
+  height INTEGER,
+  image_bytes BYTEA NOT NULL,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS idx_ei_photos_slug_created ON ei_photos (invite_slug, created_at DESC);

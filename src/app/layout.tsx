@@ -1,5 +1,5 @@
 import type { Viewport } from "next";
-import { Cormorant_Garamond, Plus_Jakarta_Sans } from "next/font/google";
+import { Amiri, Cormorant_Garamond, IBM_Plex_Sans_Arabic, Plus_Jakarta_Sans } from "next/font/google";
 import AtelierScrollProgress from "@/components/motion/AtelierScrollProgress";
 import MotionProvider from "@/components/motion/MotionProvider";
 import { CANONICAL_ORIGIN, LOCALE_META } from "@/lib/seoLocales";
@@ -16,7 +16,7 @@ export const viewport: Viewport = {
 
 const cormorant = Cormorant_Garamond({
   variable: "--font-cormorant",
-  subsets: ["latin", "latin-ext"],
+  subsets: ["latin", "latin-ext", "cyrillic"],
   style: ["normal", "italic"],
   weight: ["400", "500", "600", "700"],
   display: "swap",
@@ -25,6 +25,21 @@ const cormorant = Cormorant_Garamond({
 const jakarta = Plus_Jakarta_Sans({
   variable: "--font-jakarta",
   subsets: ["latin", "latin-ext"],
+  weight: ["400", "500", "600", "700"],
+  display: "swap",
+});
+
+const amiri = Amiri({
+  variable: "--font-arabic-serif",
+  subsets: ["arabic"],
+  style: ["normal", "italic"],
+  weight: ["400", "700"],
+  display: "swap",
+});
+
+const ibmArabic = IBM_Plex_Sans_Arabic({
+  variable: "--font-arabic-sans",
+  subsets: ["arabic"],
   weight: ["400", "500", "600", "700"],
   display: "swap",
 });
@@ -48,7 +63,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
       lang={lang}
       dir={dir}
       suppressHydrationWarning
-      className={`${cormorant.variable} ${jakarta.variable} h-full`}
+      className={`${cormorant.variable} ${jakarta.variable} ${amiri.variable} ${ibmArabic.variable} h-full`}
     >
       <head>
         <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />

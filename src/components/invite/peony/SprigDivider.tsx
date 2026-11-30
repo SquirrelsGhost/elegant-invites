@@ -30,7 +30,7 @@ export default function SprigDivider() {
           viewport={view}
           transition={{ duration: 1.6, ease: INVITE_EASE }}
         />
-        <g filter="url(#pa-wet-edge)">
+        <g>
           {LEAVES.map((leaf, i) => (
             <g key={leaf.x} transform={`translate(${leaf.x} ${leaf.y}) rotate(${leaf.turn})`}>
               <motion.path

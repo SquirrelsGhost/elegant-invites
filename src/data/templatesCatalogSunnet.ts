@@ -1,3 +1,4 @@
+import { TEMPLATE_TAGLINES } from "@/data/templateTaglines";
 import type { InvitationTemplate } from "@/types/invite.types";
 
 /** Sünnet suites with their own signature experience under components/invite (ferman, balloon, perde). */
@@ -12,11 +13,7 @@ export const TEMPLATES_CATALOG_SUNNET: readonly InvitationTemplate[] = [
     waxColor: "#A67C2E",
     envelopeBg: "#0F1B3D",
     typographyMood: "Illuminated Manuscript Serif",
-    tagline: {
-      EN: "An imperial decree on parchment: the scroll unrolls and a gold tuğra is written for your little prince.",
-      DE: "Ein Sultans-Erlass auf Pergament: Die Schriftrolle entrollt sich, eine goldene Tuğra entsteht für euren kleinen Prinzen.",
-      TR: "Parşömen üzerine bir ferman: tomar açılır, şehzadeniz için altın bir tuğra çekilir.",
-    },
+    tagline: TEMPLATE_TAGLINES["sehzade-ferman-sunnet"],
     preview: {
       hostsLine: "Yusuf Emir",
       monogram: "Y · E",
@@ -48,11 +45,7 @@ export const TEMPLATES_CATALOG_SUNNET: readonly InvitationTemplate[] = [
     waxColor: "#C9583F",
     envelopeBg: "#2B3A67",
     typographyMood: "Storybook Sky Serif",
-    tagline: {
-      EN: "A hot-air balloon lifts off through the clouds into a pastel Cappadocia sunrise. Light, playful, unforgettable.",
-      DE: "Ein Heißluftballon steigt durch die Wolken in einen pastellfarbenen Sonnenaufgang über Kappadokien. Leicht, verspielt, unvergesslich.",
-      TR: "Bir sıcak hava balonu bulutların arasından pastel bir Kapadokya şafağına yükselir. Hafif, neşeli, unutulmaz.",
-    },
+    tagline: TEMPLATE_TAGLINES["cappadocia-dawn-sunnet"],
     preview: {
       hostsLine: "Ali Kaan",
       monogram: "A · K",
@@ -84,11 +77,7 @@ export const TEMPLATES_CATALOG_SUNNET: readonly InvitationTemplate[] = [
     waxColor: "#B4472E",
     envelopeBg: "#1A0F14",
     typographyMood: "Shadow-Play Storyteller Serif",
-    tagline: {
-      EN: "The lamp flares behind the shadow-play screen and a festive procession of figures tells the story of the day.",
-      DE: "Hinter der Leinwand des Schattentheaters flammt die Lampe auf, ein Festzug aus Figuren erzählt die Geschichte des Tages.",
-      TR: "Hayal perdesinin ardında ışık yanar; şenlikli bir alay günün hikâyesini anlatır.",
-    },
+    tagline: TEMPLATE_TAGLINES["hayal-perdesi-sunnet"],
     preview: {
       hostsLine: "Ömer & Eymen",
       monogram: "Ö & E",

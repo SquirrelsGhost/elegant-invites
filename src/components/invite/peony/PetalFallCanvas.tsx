@@ -51,7 +51,7 @@ export default function PetalFallCanvas({ active }: PetalFallCanvasProps) {
       tint: TINTS[Math.floor(Math.random() * TINTS.length)],
     });
     const resize = () => {
-      const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+      const dpr = Math.min(window.devicePixelRatio || 1, 1.25);
       w = window.innerWidth;
       h = window.innerHeight;
       canvas.width = Math.round(w * dpr);
@@ -83,14 +83,24 @@ export default function PetalFallCanvas({ active }: PetalFallCanvasProps) {
       });
       raf = requestAnimationFrame(frame);
     };
+    const onVisibility = () => {
+      cancelAnimationFrame(raf);
+      if (!document.hidden) {
+        last = performance.now();
+        lastScroll = window.scrollY;
+        raf = requestAnimationFrame(frame);
+      }
+    };
 
     resize();
     for (let i = 0; i < COUNT; i++) petals.push(spawn(true));
     window.addEventListener("resize", resize);
+    document.addEventListener("visibilitychange", onVisibility);
     raf = requestAnimationFrame(frame);
     return () => {
       cancelAnimationFrame(raf);
       window.removeEventListener("resize", resize);
+      document.removeEventListener("visibilitychange", onVisibility);
       ctx.clearRect(0, 0, w, h);
     };
   }, [reduced, active]);

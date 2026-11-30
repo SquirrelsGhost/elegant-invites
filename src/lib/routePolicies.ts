@@ -1,4 +1,4 @@
-import { isPublicInviteOgPath, isPublicInvitePath, isPublicTemplatePath } from "@/lib/seoLocales";
+import { isPublicInviteOgPath, isPublicInvitePath, isPublicInvitePhotosPath, isPublicTemplatePath } from "@/lib/seoLocales";
 import type { Permission } from "@/types/permissions.types";
 
 export const ACCOUNT_LOGIN_PATH = "/login";
@@ -23,6 +23,8 @@ const COCKPIT_API: RoutePolicy = { kind: "api", zone: "owner", access: "cockpit:
 
 const STUDIO_ITEM_RE = /^\/api\/studio\/invitations\/inv_[a-f0-9]{16}$/;
 const STUDIO_RSVPS_RE = /^\/api\/studio\/invitations\/inv_[a-f0-9]{16}\/rsvps$/;
+const STUDIO_PHOTOS_RE = /^\/api\/studio\/invitations\/inv_[a-f0-9]{16}\/photos$/;
+const PHOTO_FILE_RE = /^\/api\/photos\/file\/ph_[a-f0-9]{16}$/;
 
 const EXACT_PAGE_POLICIES: Record<string, RoutePolicy> = {
   "/": PUBLIC_PAGE,
@@ -52,6 +54,12 @@ const EXACT_PAGE_POLICIES: Record<string, RoutePolicy> = {
     access: "authenticated",
     loginPath: ACCOUNT_LOGIN_PATH,
   },
+  "/studio/preview": {
+    kind: "page",
+    zone: "owner",
+    access: "authenticated",
+    loginPath: ACCOUNT_LOGIN_PATH,
+  },
   "/cockpit": {
     kind: "page",
     zone: "owner",
@@ -67,21 +75,29 @@ export function findPolicy(method: string, rawPathname: string): RoutePolicy | n
     if (Object.hasOwn(EXACT_PAGE_POLICIES, pathname)) {
       return EXACT_PAGE_POLICIES[pathname];
     }
-    if (isPublicTemplatePath(pathname) || isPublicInvitePath(pathname) || isPublicInviteOgPath(pathname)) {
+    if (
+      isPublicTemplatePath(pathname) ||
+      isPublicInvitePath(pathname) ||
+      isPublicInvitePhotosPath(pathname) ||
+      isPublicInviteOgPath(pathname)
+    ) {
       return PUBLIC_PAGE;
     }
     if (pathname === "/api/health") return PUBLIC_API;
     if (pathname === "/api/checkout/verify") return PUBLIC_API;
+    if (pathname === "/api/photos" || PHOTO_FILE_RE.test(pathname)) return PUBLIC_API;
     if (pathname === "/api/auth/me") return OWNER_PUBLIC_API;
     if (pathname === "/api/account/summary") return OWNER_AUTH_API;
     if (pathname === "/api/cockpit/overview") return COCKPIT_API;
     if (pathname === "/api/studio/invitations") return OWNER_AUTH_API;
-    if (STUDIO_ITEM_RE.test(pathname) || STUDIO_RSVPS_RE.test(pathname)) return OWNER_AUTH_API;
+    if (STUDIO_ITEM_RE.test(pathname) || STUDIO_RSVPS_RE.test(pathname) || STUDIO_PHOTOS_RE.test(pathname)) {
+      return OWNER_AUTH_API;
+    }
   }
 
   if (method === "POST") {
     if (pathname === "/api/webhooks/stripe") return WEBHOOK_API;
-    if (pathname === "/api/locale" || pathname === "/api/rsvp" || pathname === "/api/checkout") {
+    if (pathname === "/api/locale" || pathname === "/api/rsvp" || pathname === "/api/checkout" || pathname === "/api/photos") {
       return PUBLIC_API;
     }
     if (
@@ -105,7 +121,7 @@ export function findPolicy(method: string, rawPathname: string): RoutePolicy | n
 
   if (method === "DELETE") {
     if (pathname === "/api/auth/session") return OWNER_PUBLIC_API;
-    if (STUDIO_ITEM_RE.test(pathname)) return OWNER_AUTH_API;
+    if (STUDIO_ITEM_RE.test(pathname) || STUDIO_PHOTOS_RE.test(pathname)) return OWNER_AUTH_API;
   }
 
   return null;

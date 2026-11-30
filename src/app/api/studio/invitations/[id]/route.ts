@@ -4,6 +4,9 @@ import { parsePatchInvitationBody } from "@/lib/inviteValidation";
 import { readBoundedJsonObject } from "@/lib/sicherheit/requestGuard";
 import { evaluatePublishGate } from "@/services/billing/studioEntitlements";
 import { InvitationStore } from "@/services/invites/InvitationStore";
+import { PhotoStore } from "@/services/invites/PhotoStore";
+import { MailService } from "@/services/mail/MailService";
+import { CustomerAccountStore } from "@/services/sicherheit/CustomerAccountStore";
 
 export async function GET(_req: Request, context: { params: Promise<{ id: string }> }): Promise<Response> {
   try {
@@ -58,6 +61,26 @@ export async function PATCH(req: Request, context: { params: Promise<{ id: strin
       ...(nextPublished ? {} : { whiteLabel: false, conciergeRequested: false }),
     });
     if (!updated.ok) return err(updated.error, updated.status);
+    if (
+      updated.record.published &&
+      updated.record.conciergeRequested &&
+      (!existing.conciergeRequested || !existing.published)
+    ) {
+      try {
+        const account = await CustomerAccountStore.findById(userId);
+        await MailService.sendConciergeRequestNotification({
+          invitationId: updated.record.id,
+          slug: updated.record.slug,
+          hostsLine: updated.record.hostsLine,
+          ownerName: account?.name ?? decodeURIComponent(hdrs.get("x-user-name") ?? "Host"),
+          ownerEmail: account?.email ?? "unknown@elegant-invites.com",
+          eventDate: updated.record.dateLabel,
+          venueCity: updated.record.venueCity,
+        });
+      } catch (mailError) {
+        console.error("[PATCH /api/studio/invitations/[id]] Concierge alert failed:", mailError);
+      }
+    }
     return ok({ invitation: updated.record });
   } catch (error) {
     console.error("[PATCH /api/studio/invitations/[id]]", error);
@@ -71,8 +94,11 @@ export async function DELETE(_req: Request, context: { params: Promise<{ id: str
     const userId = hdrs.get("x-user-id")?.trim();
     if (!userId) return err("Authentication required.", 401);
     const { id } = await context.params;
+    const existing = await InvitationStore.findByIdForOwner(id, userId);
+    if (!existing) return err("Invitation not found.", 404);
     const deleted = await InvitationStore.delete(id, userId);
     if (!deleted) return err("Invitation not found.", 404);
+    await PhotoStore.deleteAllBySlug(existing.slug).catch(() => undefined);
     return ok({ deleted: true });
   } catch (error) {
     console.error("[DELETE /api/studio/invitations/[id]]", error);

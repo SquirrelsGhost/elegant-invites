@@ -2,9 +2,9 @@ import type { Metadata } from "next";
 import SiteFooter from "@/components/footer/SiteFooter";
 import LegalDocumentCard from "@/components/legal/LegalDocumentCard";
 import SiteHeader from "@/components/navigation/SiteHeader";
-import { SUPPORT_EMAIL } from "@/lib/constants";
 import { MetaTagService } from "@/services/MetaTagService";
 import { TranslationService } from "@/services/TranslationService";
+import { getLegalDocsCopy } from "@/translations/legalDocsCopy";
 
 export const instant = false;
 
@@ -16,19 +16,13 @@ export async function generateMetadata(): Promise<Metadata> {
 export default async function PrivacyPage() {
   const locale = await TranslationService.GetUserLocale();
   const t = TranslationService.GetTranslations(locale);
+  const docs = getLegalDocsCopy(locale);
 
   return (
     <>
       <SiteHeader locale={locale} currentPath="/privacy" nav={t.Nav} />
       <main className="flex-1 px-5 py-16">
-        <LegalDocumentCard
-          title={t.Footer.privacy}
-          paragraphs={[
-            "We process account credentials, invitation metadata, and guest RSVP submissions strictly to operate your digital invitation.",
-            "Authentication cookies use httpOnly, SameSite=Lax, and rotating server-side session tokens.",
-            `Privacy inquiries: ${SUPPORT_EMAIL}.`,
-          ]}
-        />
+        <LegalDocumentCard title={t.Footer.privacy} paragraphs={docs.privacy} />
       </main>
       <SiteFooter locale={locale} copy={t.Footer} />
     </>

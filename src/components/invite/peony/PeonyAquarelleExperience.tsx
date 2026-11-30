@@ -5,7 +5,6 @@ import type { ReactNode } from "react";
 import { AnimatePresence, motion, useScroll } from "framer-motion";
 import AquarellePrelude from "@/components/invite/peony/AquarellePrelude";
 import PeonyDateScene from "@/components/invite/peony/PeonyDateScene";
-import PeonyDefs from "@/components/invite/peony/PeonyDefs";
 import PeonyHero from "@/components/invite/peony/PeonyHero";
 import { PAPER_VARS } from "@/components/invite/peony/peonyPalette";
 import PeonyReplyCard from "@/components/invite/peony/PeonyReplyCard";
@@ -17,7 +16,7 @@ import SignatureCountdown from "@/components/invite/signature/SignatureCountdown
 import SignatureRsvpForm from "@/components/invite/signature/SignatureRsvpForm";
 import { useSignatureStage } from "@/components/invite/signature/useSignatureStage";
 import VelvetTimeline from "@/components/invite/velvet/VelvetTimeline";
-import type { Locale } from "@/lib/localeCatalog";
+import { getIntlLocale, type Locale } from "@/lib/localeCatalog";
 import type { ITranslation } from "@/translations/ITranslation";
 import { getPeonyAquarelleCopy } from "@/translations/peonyAquarelleCopy";
 import type { InviteExperienceData } from "@/types/invite.types";
@@ -30,8 +29,6 @@ interface PeonyAquarelleExperienceProps {
   localeSwitch?: ReactNode;
 }
 
-const LOCALE_TAG: Record<string, string> = { EN: "en-GB", DE: "de-DE", TR: "tr-TR" };
-
 export default function PeonyAquarelleExperience({ data, copy, locale, previewMode, localeSwitch }: PeonyAquarelleExperienceProps) {
   const { rootRef, revealed, preludeDone, reveal, finish, replay } = useSignatureStage();
   const { scrollYProgress } = useScroll();
@@ -42,7 +39,6 @@ export default function PeonyAquarelleExperience({ data, copy, locale, previewMo
 
   return (
     <div ref={rootRef} className="inv-root vc-root pa-root" style={PAPER_VARS}>
-      <PeonyDefs />
       <span className="vc-spotlight" aria-hidden="true" />
       <PetalFallCanvas active={revealed} />
       <span className="vc-grain" aria-hidden="true" />
@@ -67,7 +63,7 @@ export default function PeonyAquarelleExperience({ data, copy, locale, previewMo
       <SprigDivider />
       <PeonyDateScene
         eventDateIso={data.eventDateIso}
-        localeTag={LOCALE_TAG[locale] ?? "en-GB"}
+        localeTag={getIntlLocale(locale)}
         timeLabel={data.timeLabel}
         chapter={pa.chapterDate}
         untilLabel={pa.until}

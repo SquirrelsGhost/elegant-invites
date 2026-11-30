@@ -1,3 +1,5 @@
+import { getIntlLocale, type Locale } from "@/lib/localeCatalog";
+
 export interface KinaDateParts {
   day: string;
   month: string;
@@ -5,13 +7,11 @@ export interface KinaDateParts {
   weekday: string;
 }
 
-export const KINA_LOCALE_TAG: Record<string, string> = { EN: "en-GB", DE: "de-DE", TR: "tr-TR" };
-
 /** Splits an ISO date into display parts without shifting the calendar day across time zones. */
-export function getKinaDateParts(eventDateIso: string, locale: string): KinaDateParts | null {
+export function getKinaDateParts(eventDateIso: string, locale: Locale): KinaDateParts | null {
   const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(eventDateIso);
   if (!match) return null;
-  const tag = KINA_LOCALE_TAG[locale] ?? "en-GB";
+  const tag = getIntlLocale(locale);
   const utc = new Date(Date.UTC(Number(match[1]), Number(match[2]) - 1, Number(match[3])));
   return {
     day: match[3],

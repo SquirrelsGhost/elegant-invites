@@ -1,4 +1,5 @@
 import type { Pool } from "pg";
+import { ensureTableReady } from "@/db/ensureTableReady";
 import type { Locale } from "@/lib/localeCatalog";
 import { normalizeLocale } from "@/lib/seoLocales";
 import type { EnvelopeStyle, InvitationRecord, InvitationScheduleItem, PricingTierId } from "@/types/invite.types";
@@ -80,7 +81,10 @@ const SCHEMA_SQL = `
 
 let tableReady: Promise<void> | null = null;
 export function ensureInvitationsTable(pool: Pool): Promise<void> {
-  tableReady ??= pool.query(SCHEMA_SQL).then(() => undefined).catch((e) => { tableReady = null; throw e; });
+  tableReady ??= ensureTableReady(pool, "ei_invitations", SCHEMA_SQL).catch((e) => {
+    tableReady = null;
+    throw e;
+  });
   return tableReady;
 }
 

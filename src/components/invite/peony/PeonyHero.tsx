@@ -65,7 +65,6 @@ export default function PeonyHero({ hostsLine, headline, eyebrow, scrollCue, pla
         <svg viewBox="0 0 300 24" className="pa-brushline" aria-hidden="true">
           <motion.path
             d="M8 14C58 5 112 21 168 12S256 6 292 13"
-            filter="url(#pa-dry-brush)"
             initial={{ pathLength: 0, opacity: 0 }}
             animate={play ? { pathLength: 1, opacity: 1 } : { pathLength: 0, opacity: 0 }}
             transition={{ duration: reduced ? 0 : 1.5, ease: INVITE_EASE, delay: reduced ? 0 : 3 }}

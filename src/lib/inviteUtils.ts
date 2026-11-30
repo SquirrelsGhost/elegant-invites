@@ -1,17 +1,20 @@
+import { getLocalizedPreview } from "@/data/previews/getLocalizedPreview";
 import { getTemplateBySlug, TEMPLATES_CATALOG } from "@/data/templatesCatalog";
+import { getPricingTier } from "@/lib/constants";
 import type { Locale } from "@/lib/localeCatalog";
 import type { InvitationRecord, InvitationTemplate, InviteExperienceData } from "@/types/invite.types";
 
 const DIACRITIC_MAP: Record<string, string> = {
   ä: "ae", ö: "oe", ü: "ue", ß: "ss",
   ğ: "g", ş: "s", ı: "i", İ: "i", ç: "c",
+  ł: "l", đ: "d", ø: "o",
 };
 
 export function sanitizeSlug(raw: string): string {
   const lowered = raw
     .trim()
     .toLowerCase()
-    .replace(/[äöüßğşıİç]/g, (ch) => DIACRITIC_MAP[ch] ?? ch)
+    .replace(/[äöüßğşıİçłđø]/g, (ch) => DIACRITIC_MAP[ch] ?? ch)
     .normalize("NFKD")
     .replace(/[\u0300-\u036f]/g, "");
   return lowered
@@ -59,13 +62,24 @@ export function buildIcsContent(data: InviteExperienceData): string {
   ].join("\r\n");
 }
 
+const WHATSAPP_PREFIX: Record<Locale, string> = {
+  EN: "You are invited",
+  DE: "Herzliche Einladung",
+  TR: "Özel Davetiye",
+  AR: "دعوة خاصة",
+  FR: "Vous êtes invités",
+  ES: "Estás invitado/a",
+  IT: "Siete invitati",
+  NL: "U bent uitgenodigd",
+  RU: "Вы приглашены",
+  PL: "Serdecznie zapraszamy",
+  PT: "Está convidado",
+  SQ: "Jeni të ftuar",
+};
+
 export function buildWhatsAppShareUrl(url: string, hostsLine: string, locale: Locale): string {
-  const prefix =
-    locale === "DE"
-      ? `Herzliche Einladung — ${hostsLine}: `
-      : locale === "TR"
-        ? `Özel Davetiye — ${hostsLine}: `
-        : `You are invited — ${hostsLine}: `;
+  const label = WHATSAPP_PREFIX[locale] ?? WHATSAPP_PREFIX.EN;
+  const prefix = `${label} — ${hostsLine}: `;
   return `https://wa.me/?text=${encodeURIComponent(`${prefix}${url}`)}`;
 }
 
@@ -76,6 +90,7 @@ export function escapeCsvCell(value: string | number | boolean | null | undefine
 }
 
 export function templateToExperienceData(tpl: InvitationTemplate, locale: Locale): InviteExperienceData {
+  const preview = getLocalizedPreview(tpl, locale);
   return {
     slug: tpl.slug,
     templateSlug: tpl.slug,
@@ -85,28 +100,30 @@ export function templateToExperienceData(tpl: InvitationTemplate, locale: Locale
     waxColor: tpl.waxColor,
     envelopeBg: tpl.envelopeBg,
     envelopeStyle: "wax-seal",
-    monogram: tpl.preview.monogram,
-    hostsLine: tpl.preview.hostsLine,
-    headline: tpl.preview.headline,
-    eventDateIso: tpl.preview.eventDateIso,
-    dateLabel: tpl.preview.dateLabel,
-    timeLabel: tpl.preview.timeLabel,
-    venueName: tpl.preview.venueName,
-    venueCity: tpl.preview.venueCity,
-    venueAddress: tpl.preview.venueAddress,
-    mapsUrl: tpl.preview.mapsUrl,
-    dressCode: tpl.preview.dressCode,
-    note: tpl.preview.note,
-    schedule: [...tpl.preview.schedule],
+    monogram: preview.monogram,
+    hostsLine: preview.hostsLine,
+    headline: preview.headline,
+    eventDateIso: preview.eventDateIso,
+    dateLabel: preview.dateLabel,
+    timeLabel: preview.timeLabel,
+    venueName: preview.venueName,
+    venueCity: preview.venueCity,
+    venueAddress: preview.venueAddress,
+    mapsUrl: preview.mapsUrl,
+    dressCode: preview.dressCode,
+    note: preview.note,
+    schedule: [...preview.schedule],
     locale,
     secondaryLocale: null,
     whiteLabel: false,
+    photoLimit: 500,
     isDemo: true,
   };
 }
 
 export function recordToExperienceData(rec: InvitationRecord): InviteExperienceData {
   const tpl = getTemplateBySlug(rec.templateSlug) ?? TEMPLATES_CATALOG[0];
+  const tierDef = getPricingTier(rec.tier);
   return {
     slug: rec.slug,
     templateSlug: tpl.slug,
@@ -132,6 +149,7 @@ export function recordToExperienceData(rec: InvitationRecord): InviteExperienceD
     locale: rec.locale,
     secondaryLocale: rec.secondaryLocale,
     whiteLabel: rec.whiteLabel,
+    photoLimit: tierDef?.photoLimit ?? 0,
     isDemo: false,
   };
 }

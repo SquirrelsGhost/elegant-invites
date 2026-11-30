@@ -13,8 +13,8 @@ interface SiteFooterProps {
 
 export default function SiteFooter({ locale, copy }: SiteFooterProps) {
   const links = [
-    { href: buildLocalizedPath("/templates", locale), label: "Atelier" },
-    { href: buildLocalizedPath("/pricing", locale), label: "Passes" },
+    { href: buildLocalizedPath("/templates", locale), label: copy.templates },
+    { href: buildLocalizedPath("/pricing", locale), label: copy.pricing },
     { href: buildLocalizedPath("/legal", locale), label: copy.legal },
     { href: buildLocalizedPath("/privacy", locale), label: copy.privacy },
     { href: buildLocalizedPath("/terms", locale), label: copy.terms },

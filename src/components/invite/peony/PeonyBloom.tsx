@@ -16,13 +16,13 @@ interface PeonyBloomProps {
 
 const STAMENS = [0, 60, 120, 180, 240, 300] as const;
 
-/** A watercolour peony: pencil outline, translucent petals that multiply where they overlap, sage leaves. Needs PeonyDefs once on the page. */
+/** A watercolour peony: pencil outline, translucent petals that multiply where they overlap, sage leaves. */
 export default function PeonyBloom({ className, painted, layers = 4, seed = 7, leaves = [], delay = 0 }: PeonyBloomProps) {
   const petals = buildPeony(layers, seed);
 
   return (
     <svg viewBox="-110 -110 220 220" className={`pa-bloom ${className ?? ""}`} data-painted={painted} style={{ "--d": `${delay}s` } as CSSProperties} aria-hidden="true">
-      <g filter="url(#pa-wet-edge)">
+      <g>
         {leaves.map((angle, i) => (
           <g key={angle} transform={`rotate(${angle})`}>
             <path className="pa-leaf" d={LEAF_PATH} style={{ "--i": i } as CSSProperties} />

@@ -60,7 +60,7 @@ export const DE_TRANSLATION: ITranslation = {
     subtitle: "Jede Vorlage öffnet blitzschnell mit Wachssiegel-Reveal, Live-Countdown, Google Maps und RSVP.",
     previewCta: "Live-Vorschau",
     customizeCta: "Anpassen",
-    allTemplatesCta: "Alle 8 Designs ansehen",
+    allTemplatesCta: "Alle 17 Designs ansehen",
     categories: {
       all: "Alle Designs",
       wedding: "Hochzeit",
@@ -87,7 +87,7 @@ export const DE_TRANSLATION: ITranslation = {
     ctaLabel: "Pass freischalten",
     tierFeatures: {
       essential: ["1 veröffentlichte Mobil-Einladung", "Wachssiegel-Umschlag, Countdown & Ablauf", "Google Maps & .ics-Kalenderdatei", "12 Monate Hosting"],
-      signature: ["Alles aus Essential", "Eigene Wunsch-URL (/i/namen)", "QR Gäste-Foto-Wall (500 Fotos)", "EN / DE / TR Umschalter", "CSV-Gästelisten-Export"],
+      signature: ["Alles aus Essential", "Eigene Wunsch-URL (/i/namen)", "QR Gäste-Foto-Wall (500 Fotos)", "Zweisprachiger Gäste-Umschalter (12 Sprachen)", "CSV-Gästelisten-Export"],
       royal: ["Alles aus Signature", "Unbegrenzte Foto-Wall", "White-Label ohne Branding-Hinweis", "Optional: Wir richten deine Einladung für dich ein", "24 Monate Archiv & Prioritäts-Support"],
     },
   },
@@ -189,6 +189,8 @@ export const DE_TRANSLATION: ITranslation = {
   },
   Footer: {
     tagline: "Digitale Luxus-Einladungen & Live-RSVP von Pycie.",
+    templates: "Designs",
+    pricing: "Pässe",
     legal: "Impressum",
     privacy: "Datenschutz",
     terms: "AGB",

@@ -29,8 +29,8 @@ export default function OpalineTimeline({ chapter, title, schedule }: OpalineTim
           <motion.li
             key={`${item.time}-${idx}`}
             className="oa-row"
-            initial={reduced ? false : { opacity: 0, x: idx % 2 === 0 ? -44 : 44, filter: "blur(8px)" }}
-            whileInView={{ opacity: 1, x: 0, filter: "blur(0px)" }}
+            initial={reduced ? false : { opacity: 0, x: idx % 2 === 0 ? -40 : 40, scale: 0.98 }}
+            whileInView={{ opacity: 1, x: 0, scale: 1 }}
             viewport={{ once: true, margin: "0px 0px -10% 0px" }}
             transition={{ duration: 1.1, ease: INVITE_EASE, delay: 0.08 }}
           >

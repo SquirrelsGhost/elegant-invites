@@ -7,6 +7,7 @@ import { ArrowUpRight } from "lucide-react";
 import SuiteNames from "@/components/home/themes/SuiteNames";
 import type { SuiteFace } from "@/components/home/themes/suiteFaces";
 import TemplateOrnamentSvg from "@/components/invite/TemplateOrnamentSvg";
+import { getLocalizedPreview } from "@/data/previews/getLocalizedPreview";
 import { buildLocalizedPath, type Locale } from "@/lib/seoLocales";
 import type { InvitationTemplate } from "@/types/invite.types";
 
@@ -22,7 +23,8 @@ interface HeroDeckCardContentProps {
 const CTA_CLS = "rounded-full px-4 py-2 text-[11px] font-semibold uppercase tracking-[0.18em]";
 
 export default function HeroDeckCardContent({ suite, locale, active, face, previewCta, customizeCta }: HeroDeckCardContentProps) {
-  const { preview, palette } = suite;
+  const { palette } = suite;
+  const preview = getLocalizedPreview(suite, locale);
   const ink = face?.ink ?? palette.ink;
   const accent = face?.accent ?? palette.accent;
 

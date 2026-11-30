@@ -3,7 +3,7 @@ import { getPricingTier } from "@/lib/constants";
 import { canonicalizeEmail } from "@/lib/sicherheit/canonicalEmail";
 import { permissionsForTiers } from "@/services/billing/eventPassDbMapper";
 import { EventPassStore } from "@/services/billing/EventPassStore";
-import type { StripeSessionResponse } from "@/services/billing/StripeCheckoutService";
+import { retrieveStripeCheckoutSession, retrieveStripeInvoiceUrl, type StripeSessionResponse } from "@/services/billing/StripeCheckoutService";
 import { InvitationStore } from "@/services/invites/InvitationStore";
 import { MailService } from "@/services/mail/MailService";
 import { CustomerAccountStore } from "@/services/sicherheit/CustomerAccountStore";
@@ -90,7 +90,10 @@ export async function fulfillStripeCheckoutSession(obj: StripeSessionResponse): 
   const rawInvId = obj.metadata?.invitationId?.trim() || "";
   const invitationId = /^inv_[a-f0-9]{16}$/.test(rawInvId) ? rawInvId : null;
   const upgradeFromOrderId = obj.metadata?.upgrade_from_order_id?.trim() || null;
-  const invoiceUrl = extractInvoiceUrl(obj.invoice);
+  let invoiceUrl = extractInvoiceUrl(obj.invoice);
+  if (!invoiceUrl && typeof obj.invoice === "string" && obj.invoice.startsWith("in_")) {
+    invoiceUrl = await retrieveStripeInvoiceUrl(obj.invoice);
+  }
 
   const { inserted } = await EventPassStore.recordPaidOrder({
     orderId: obj.id,
@@ -168,4 +171,23 @@ export async function processStripeWebhookEvent(
   }
 
   return { ok: true, action: "acknowledged" };
+}
+
+const CHECKOUT_SESSION_RE = /^cs_(?:test|live)_[a-zA-Z0-9]{10,120}$/;
+
+export async function claimCheckoutSessionForUser(checkoutSessionId: unknown, userId: string): Promise<boolean> {
+  if (typeof checkoutSessionId !== "string") return false;
+  const cleanId = checkoutSessionId.trim();
+  if (!CHECKOUT_SESSION_RE.test(cleanId)) return false;
+
+  const direct = await EventPassStore.claimUnlinkedOrderById(cleanId, userId);
+  if (direct) return true;
+
+  const session = await retrieveStripeCheckoutSession(cleanId);
+  if (!session || session.metadata?.project !== "elegant-invites" || session.payment_status !== "paid") {
+    return false;
+  }
+  await fulfillStripeCheckoutSession(session);
+  const claimed = await EventPassStore.claimUnlinkedOrderById(cleanId, userId);
+  return Boolean(claimed);
 }

@@ -24,7 +24,7 @@ function WashBlot({ wash, progress }: { wash: Wash; progress: MotionValue<number
 export default function ChateauSketch({ progress }: ChateauSketchProps) {
   return (
     <svg viewBox="0 0 800 410" className="vc-lineart pa-chateau" aria-hidden="true">
-      <g filter="url(#pa-wet-edge)" transform="translate(3 2)">
+      <g transform="translate(3 2)">
         {CHATEAU_WASHES.map((wash) => (
           <WashBlot key={wash.d.slice(0, 24)} wash={wash} progress={progress} />
         ))}

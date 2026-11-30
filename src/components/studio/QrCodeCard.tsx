@@ -9,9 +9,11 @@ import { Download } from "lucide-react";
 interface QrCodeCardProps {
   url: string;
   slug: string;
+  title?: string;
+  downloadSuffix?: string;
 }
 
-export default function QrCodeCard({ url, slug }: QrCodeCardProps) {
+export default function QrCodeCard({ url, slug, title = "Print & Table QR", downloadSuffix = "qr" }: QrCodeCardProps) {
   const [dataUrl, setDataUrl] = useState<string>("");
 
   useEffect(() => {
@@ -30,7 +32,7 @@ export default function QrCodeCard({ url, slug }: QrCodeCardProps) {
 
   return (
     <div className="flex flex-col items-center rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5 text-center">
-      <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[var(--accent)]">Print & Table QR</p>
+      <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[var(--accent)]">{title}</p>
       {dataUrl ? (
         <Image
           src={dataUrl}
@@ -47,7 +49,7 @@ export default function QrCodeCard({ url, slug }: QrCodeCardProps) {
       {dataUrl && (
         <a
           href={dataUrl}
-          download={`${slug}-qr.png`}
+          download={`${slug}-${downloadSuffix}.png`}
           className="mt-3 inline-flex items-center gap-1.5 rounded-full border border-[var(--border)] px-4 py-1.5 text-xs font-semibold text-[var(--ink)] hover:border-[var(--accent)]"
         >
           <Download className="h-3.5 w-3.5" /> Download PNG

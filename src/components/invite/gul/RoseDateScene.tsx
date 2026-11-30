@@ -6,10 +6,11 @@ import { useMotionValue, useReducedMotion, useScroll } from "framer-motion";
 import PetalRing from "@/components/invite/gul/PetalRing";
 import { getKinaDateParts } from "@/components/invite/kinaSuite/kinaDate";
 import InviteReveal from "@/components/invite/signature/InviteReveal";
+import type { Locale } from "@/lib/localeCatalog";
 
 interface RoseDateSceneProps {
   eventDateIso: string;
-  locale: string;
+  locale: Locale;
   timeLabel: string;
   chapter: string;
   untilLabel: string;

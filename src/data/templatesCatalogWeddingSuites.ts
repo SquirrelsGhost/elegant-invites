@@ -1,3 +1,4 @@
+import { TEMPLATE_TAGLINES } from "@/data/templateTaglines";
 import type { InvitationTemplate } from "@/types/invite.types";
 
 /** Wedding suites added after the launch catalog: oriental, classic and modern. */
@@ -12,11 +13,7 @@ export const TEMPLATES_CATALOG_WEDDING_SUITES: readonly InvitationTemplate[] = [
     waxColor: "#C99A52",
     envelopeBg: "#081028",
     typographyMood: "Moorish Geometry & Lantern Gold",
-    tagline: {
-      EN: "A carved star screen opens onto a moonlit palace court: sapphire night, lantern gold and Andalusian geometry.",
-      DE: "Eine geschnitzte Sternwand öffnet sich zum Palasthof im Mondlicht: Saphirnacht, Laternengold und maurische Ornamente.",
-      TR: "Oyma yıldız kafes, ay ışığındaki saray avlusuna açılır: safir gece, fener altını ve Endülüs geometrisi.",
-    },
+    tagline: TEMPLATE_TAGLINES["alhambra-sapphire-wedding"],
     preview: {
       hostsLine: "Yasmin & Karim",
       monogram: "Y & K",
@@ -47,11 +44,7 @@ export const TEMPLATES_CATALOG_WEDDING_SUITES: readonly InvitationTemplate[] = [
     waxColor: "#C2707E",
     envelopeBg: "#5A3540",
     typographyMood: "Hand-Painted Watercolour & Calligraphy",
-    tagline: {
-      EN: "A pencil sketch fills with watercolour before your guests' eyes: blush peonies, sage leaves and a château in ink.",
-      DE: "Eine Bleistiftskizze füllt sich vor den Augen der Gäste mit Aquarell: Pfingstrosen in Rosé, Salbeigrün und ein Schloss in Tusche.",
-      TR: "Kurşun kalem eskiz, misafirlerin gözü önünde suluboyayla dolar: pudra şakayıklar, adaçayı yaprakları ve mürekkeple bir şato.",
-    },
+    tagline: TEMPLATE_TAGLINES["peony-aquarelle-wedding"],
     preview: {
       hostsLine: "Charlotte & Henry",
       monogram: "C & H",
@@ -82,11 +75,7 @@ export const TEMPLATES_CATALOG_WEDDING_SUITES: readonly InvitationTemplate[] = [
     waxColor: "#8C7BE8",
     envelopeBg: "#2A2550",
     typographyMood: "Frosted Glass & Iridescent Light",
-    tagline: {
-      EN: "Frosted glass clears to a living aura of light: floating glass cards, iridescent type and a soft colour drift.",
-      DE: "Milchglas wird klar und gibt ein lebendiges Lichtspiel frei: schwebende Glaskarten, irisierende Schrift und sanfte Farbverläufe.",
-      TR: "Buzlu cam berraklaşır ve canlı bir ışık halesi ortaya çıkar: süzülen cam kartlar, yanardöner yazı ve yumuşak renk geçişleri.",
-    },
+    tagline: TEMPLATE_TAGLINES["opaline-aura-wedding"],
     preview: {
       hostsLine: "Freja & Elias",
       monogram: "F + E",

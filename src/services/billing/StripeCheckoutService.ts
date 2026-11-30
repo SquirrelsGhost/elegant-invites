@@ -121,3 +121,25 @@ export async function retrieveStripeCheckoutSession(sessionId: string): Promise<
     return null;
   }
 }
+
+export async function retrieveStripeInvoiceUrl(invoiceId: string): Promise<string | null> {
+  const clean = invoiceId.trim();
+  if (!/^in_[a-zA-Z0-9]+$/.test(clean)) return null;
+  const secretKey = process.env.STRIPE_SECRET_KEY?.trim();
+  if (!secretKey || !isStripeConfigured()) return null;
+  try {
+    const res = await fetch(`https://api.stripe.com/v1/invoices/${encodeURIComponent(clean)}`, {
+      method: "GET",
+      headers: { Authorization: `Bearer ${secretKey}` },
+      cache: "no-store",
+      signal: AbortSignal.timeout(6_000),
+    });
+    if (!res.ok) return null;
+    const inv = (await res.json().catch(() => null)) as { hosted_invoice_url?: string | null } | null;
+    return typeof inv?.hosted_invoice_url === "string" && inv.hosted_invoice_url.startsWith("https://")
+      ? inv.hosted_invoice_url
+      : null;
+  } catch {
+    return null;
+  }
+}

@@ -13,6 +13,25 @@ interface Ember {
   glow: boolean;
 }
 
+const GLOW_SPRITE_SIZE = 128;
+
+function createGlowSprite(): HTMLCanvasElement {
+  const sprite = document.createElement("canvas");
+  sprite.width = GLOW_SPRITE_SIZE;
+  sprite.height = GLOW_SPRITE_SIZE;
+  const sctx = sprite.getContext("2d");
+  if (sctx) {
+    const half = GLOW_SPRITE_SIZE / 2;
+    const disc = sctx.createRadialGradient(half, half, 0, half, half, half);
+    disc.addColorStop(0, "rgba(255, 176, 96, 0.13)");
+    disc.addColorStop(0.5, "rgba(214, 84, 60, 0.06)");
+    disc.addColorStop(1, "rgba(214, 84, 60, 0)");
+    sctx.fillStyle = disc;
+    sctx.fillRect(0, 0, GLOW_SPRITE_SIZE, GLOW_SPRITE_SIZE);
+  }
+  return sprite;
+}
+
 /** A room lit only by candles: soft flames flicker low in the dark while fine gold sparks drift upwards. */
 export default function KinaEmberCanvas() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -27,6 +46,7 @@ export default function KinaEmberCanvas() {
     let h = 0;
     let raf = 0;
     let embers: Ember[] = [];
+    const glowSprite = createGlowSprite();
     const resize = () => {
       const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
       w = window.innerWidth;
@@ -53,12 +73,9 @@ export default function KinaEmberCanvas() {
       for (const e of embers) {
         if (e.glow) {
           const flicker = 0.7 + 0.2 * Math.sin(time * 2.1 + e.phase) + 0.1 * Math.sin(time * 7.3 + e.phase * 3);
-          const disc = ctx.createRadialGradient(e.x, e.y, 0, e.x, e.y, e.r);
-          disc.addColorStop(0, `rgba(255, 176, 96, ${0.13 * flicker})`);
-          disc.addColorStop(0.5, `rgba(214, 84, 60, ${0.06 * flicker})`);
-          disc.addColorStop(1, "rgba(214, 84, 60, 0)");
-          ctx.fillStyle = disc;
-          ctx.fillRect(e.x - e.r, e.y - e.r, e.r * 2, e.r * 2);
+          ctx.globalAlpha = flicker;
+          ctx.drawImage(glowSprite, e.x - e.r, e.y - e.r, e.r * 2, e.r * 2);
+          ctx.globalAlpha = 1;
           continue;
         }
         e.y -= e.speed * dt;

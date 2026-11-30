@@ -1,7 +1,7 @@
 // Needs client state for the lift-off, page progress and pointer-follow light
 "use client";
 
-import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import type { ReactNode } from "react";
 import { AnimatePresence, motion, useScroll } from "framer-motion";
 import BalloonDateScene from "@/components/invite/balloon/BalloonDateScene";
 import BalloonHero from "@/components/invite/balloon/BalloonHero";
@@ -14,8 +14,9 @@ import BuntingDivider from "@/components/invite/balloon/BuntingDivider";
 import SignatureActionStrip from "@/components/invite/signature/SignatureActionStrip";
 import SignatureCountdown from "@/components/invite/signature/SignatureCountdown";
 import SignatureRsvpForm from "@/components/invite/signature/SignatureRsvpForm";
+import { useSignatureStage } from "@/components/invite/signature/useSignatureStage";
 import VelvetRsvpFinale from "@/components/invite/velvet/VelvetRsvpFinale";
-import type { Locale } from "@/lib/localeCatalog";
+import { getIntlLocale, type Locale } from "@/lib/localeCatalog";
 import type { ITranslation } from "@/translations/ITranslation";
 import { getCappadociaDawnCopy } from "@/translations/cappadociaDawnCopy";
 import type { InviteExperienceData } from "@/types/invite.types";
@@ -28,50 +29,10 @@ interface CappadociaDawnExperienceProps {
   localeSwitch?: ReactNode;
 }
 
-const LOCALE_TAG: Record<string, string> = { EN: "en-GB", DE: "de-DE", TR: "tr-TR" };
-
 export default function CappadociaDawnExperience({ data, copy, locale, previewMode, localeSwitch }: CappadociaDawnExperienceProps) {
-  const [revealed, setRevealed] = useState(false);
-  const [preludeDone, setPreludeDone] = useState(false);
-  const rootRef = useRef<HTMLDivElement>(null);
+  const { rootRef, revealed, preludeDone, reveal, finish, replay } = useSignatureStage();
   const { scrollYProgress } = useScroll();
   const kb = getCappadociaDawnCopy(locale);
-  const reveal = useCallback(() => setRevealed(true), []);
-  const finish = useCallback(() => setPreludeDone(true), []);
-
-  useEffect(() => {
-    if (preludeDone) return;
-    const html = document.documentElement;
-    const previous = html.style.overflow;
-    html.style.overflow = "hidden";
-    window.scrollTo(0, 0);
-    return () => {
-      html.style.overflow = previous;
-    };
-  }, [preludeDone]);
-
-  useEffect(() => {
-    const root = rootRef.current;
-    if (!root || !window.matchMedia("(pointer: fine)").matches) return;
-    let raf = 0;
-    const onMove = (e: PointerEvent) => {
-      cancelAnimationFrame(raf);
-      raf = requestAnimationFrame(() => {
-        root.style.setProperty("--mx", (e.clientX / window.innerWidth).toFixed(3));
-        root.style.setProperty("--my", (e.clientY / window.innerHeight).toFixed(3));
-      });
-    };
-    window.addEventListener("pointermove", onMove, { passive: true });
-    return () => {
-      cancelAnimationFrame(raf);
-      window.removeEventListener("pointermove", onMove);
-    };
-  }, []);
-
-  function replay() {
-    setRevealed(false);
-    setPreludeDone(false);
-  }
 
   const countdownLabels = { days: copy.countdownDays, hours: copy.countdownHours, minutes: copy.countdownMinutes, seconds: copy.countdownSeconds, eventDay: copy.eventDayLabel };
   const actionLabels = { addToCalendar: copy.addToCalendar, openMaps: copy.openMaps, shareWhatsApp: copy.shareWhatsApp };
@@ -94,7 +55,7 @@ export default function CappadociaDawnExperience({ data, copy, locale, previewMo
       <BuntingDivider />
       <BalloonDateScene
         eventDateIso={data.eventDateIso}
-        localeTag={LOCALE_TAG[locale] ?? "en-GB"}
+        localeTag={getIntlLocale(locale)}
         timeLabel={data.timeLabel}
         chapter={kb.chapterDate}
         untilLabel={kb.until}

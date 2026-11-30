@@ -1,3 +1,4 @@
+import { TEMPLATE_TAGLINES } from "@/data/templateTaglines";
 import type { InvitationTemplate } from "@/types/invite.types";
 
 export const TEMPLATES_CATALOG_PART_A: readonly InvitationTemplate[] = [
@@ -11,11 +12,7 @@ export const TEMPLATES_CATALOG_PART_A: readonly InvitationTemplate[] = [
     waxColor: "#9A743B",
     envelopeBg: "#2B2219",
     typographyMood: "Editorial Roman Serif",
-    tagline: {
-      EN: "Warm ivory silk, subtle champagne foil borders, and refined RSVP flow for timeless weddings.",
-      DE: "Warmes Elfenbein, champagnerfarbene Linien und ein ruhiger RSVP-Flow für zeitlose Hochzeiten.",
-      TR: "Sıcak fildişi dokusu, şampanya varak detayları ve zarif LCV akışıyla zamansız düğünler için.",
-    },
+    tagline: TEMPLATE_TAGLINES["velvet-champagne-wedding"],
     preview: {
       hostsLine: "Clara & Julian",
       monogram: "C & J",
@@ -47,11 +44,7 @@ export const TEMPLATES_CATALOG_PART_A: readonly InvitationTemplate[] = [
     waxColor: "#8C682F",
     envelopeBg: "#162421",
     typographyMood: "Calligraphic Crest & Serif",
-    tagline: {
-      EN: "Regal emerald-and-gold crest framing crafted for Sünnet, Nikah, and family milestone celebrations.",
-      DE: "Edles Gold-Ornamentik-Design speziell für Sünnet-, Nişan- und große Familienfeiern.",
-      TR: "Sünnet, nişan ve özel aile kutlamaları için zümrüt ve altın varak dokulu seçkin davetiye.",
-    },
+    tagline: TEMPLATE_TAGLINES["istanbul-imperial-sunnet"],
     preview: {
       hostsLine: "Kerem & Ailesi",
       monogram: "K · 2027",
@@ -82,11 +75,7 @@ export const TEMPLATES_CATALOG_PART_A: readonly InvitationTemplate[] = [
     waxColor: "#4D6946",
     envelopeBg: "#213025",
     typographyMood: "Sunlit Mediterranean Serif",
-    tagline: {
-      EN: "Breezy olive-grove botanical palette tailored for outdoor destination weddings and garden vows.",
-      DE: "Leichtes Olivenhain-Botanical-Design für Gartenhochzeiten und Destination Weddings.",
-      TR: "Zeytin bahçesi ve Akdeniz esintili kır düğünleri için ferah botanik tasarım.",
-    },
+    tagline: TEMPLATE_TAGLINES["amalfi-botanical-wedding"],
     preview: {
       hostsLine: "Elena & Marco",
       monogram: "E & M",
@@ -117,11 +106,7 @@ export const TEMPLATES_CATALOG_PART_A: readonly InvitationTemplate[] = [
     waxColor: "#C59D54",
     envelopeBg: "#0C0A09",
     typographyMood: "High-Contrast Evening Editorial",
-    tagline: {
-      EN: "Nocturnal obsidian backdrop with brushed gold accents for evening engagements and luxury soirées.",
-      DE: "Dunkler Obsidian-Look mit feinem Goldakzent für Verlobungen und elegante Abend-Events.",
-      TR: "Akşam nişanları ve lüks davetler için siyah zemin üzerinde fırçalanmış altın estetiği.",
-    },
+    tagline: TEMPLATE_TAGLINES["obsidian-gold-engagement"],
     preview: {
       hostsLine: "Selin & Deniz",
       monogram: "S & D",

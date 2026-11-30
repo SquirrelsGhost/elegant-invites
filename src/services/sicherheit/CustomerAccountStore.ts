@@ -1,6 +1,7 @@
 import { randomBytes } from "node:crypto";
 import type { Pool } from "pg";
 import { getPool } from "@/db";
+import { ensureTableReady } from "@/db/ensureTableReady";
 import { sanitizePermissions } from "@/lib/permissions";
 import { readLocalDevVault, writeLocalDevVault } from "@/services/sicherheit/localDevJsonStore";
 import type { CustomerAccount } from "@/types/auth.types";
@@ -39,7 +40,10 @@ const SCHEMA_SQL = `
 
 let tableReady: Promise<void> | null = null;
 function ensureAccountsTable(pool: Pool): Promise<void> {
-  tableReady ??= pool.query(SCHEMA_SQL).then(() => undefined).catch((e) => { tableReady = null; throw e; });
+  tableReady ??= ensureTableReady(pool, "ei_users", SCHEMA_SQL).catch((e) => {
+    tableReady = null;
+    throw e;
+  });
   return tableReady;
 }
 
@@ -74,6 +78,14 @@ export class CustomerAccountStore {
     await ensureAccountsTable(pool);
     const { rows } = await pool.query<AccountRow>(`SELECT * FROM ei_users WHERE canonical_email = $1`, [canonicalEmail]);
     return rows[0] ? mapRow(rows[0]) : null;
+  }
+
+  static async countAll(): Promise<number> {
+    const pool = getPool();
+    if (!pool) return Object.keys(readLocalDevVault().accounts).length;
+    await ensureAccountsTable(pool);
+    const { rows } = await pool.query<{ cnt: number }>(`SELECT COUNT(*)::int AS cnt FROM ei_users`);
+    return rows[0]?.cnt ?? 0;
   }
 
   static async create(input: {

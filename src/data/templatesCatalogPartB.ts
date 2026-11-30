@@ -1,3 +1,4 @@
+import { TEMPLATE_TAGLINES } from "@/data/templateTaglines";
 import type { InvitationTemplate } from "@/types/invite.types";
 
 export const TEMPLATES_CATALOG_PART_B: readonly InvitationTemplate[] = [
@@ -11,11 +12,7 @@ export const TEMPLATES_CATALOG_PART_B: readonly InvitationTemplate[] = [
     waxColor: "#5C554E",
     envelopeBg: "#262320",
     typographyMood: "Swiss Gallery Typography",
-    tagline: {
-      EN: "Architectural whitespace, crisp hairlines, and effortless elegance for modern couples.",
-      DE: "Architektonischer Weißraum, feine Linien und klare Typografie für moderne Paare.",
-      TR: "Modern çiftler için mimari boşluklar ve yalın İsviçre tipografisi.",
-    },
+    tagline: TEMPLATE_TAGLINES["atelier-minimal-wedding"],
     preview: {
       hostsLine: "Nora & Liam",
       monogram: "N | L",
@@ -46,11 +43,7 @@ export const TEMPLATES_CATALOG_PART_B: readonly InvitationTemplate[] = [
     waxColor: "#B88C54",
     envelopeBg: "#100E10",
     typographyMood: "Private Club Monogram",
-    tagline: {
-      EN: "White-label VIP gala & milestone birthday suite with discreet guest check-in and private photo vault.",
-      DE: "White-Label VIP-Gala- und Private-Dinner-Einladung mit diskreter Gästeliste & Foto-Wall.",
-      TR: "Özel gala ve VIP akşam yemekleri için beyaz etiketli, şık davetiye deneyimi.",
-    },
+    tagline: TEMPLATE_TAGLINES["soiree-noir-vip"],
     preview: {
       hostsLine: "Maison Aurelia",
       monogram: "M · A",
@@ -81,11 +74,7 @@ export const TEMPLATES_CATALOG_PART_B: readonly InvitationTemplate[] = [
     waxColor: "#8A1F2E",
     envelopeBg: "#341419",
     typographyMood: "Ottoman Filigree & Velvet",
-    tagline: {
-      EN: "Velvet crimson & antique gold filigree crafted for Kına Gecesi, Henna nights, and Nişan celebrations.",
-      DE: "Samtiges Rubinrot & Gold-Filigran für Kına Gecesi, Henna-Abende und stilvolle Verlobungen.",
-      TR: "Kına gecesi ve nişan kutlamaları için yakut kadife ve antik altın telkari dokulu zarif tasarım.",
-    },
+    tagline: TEMPLATE_TAGLINES["bosphorus-kina-ruby"],
     preview: {
       hostsLine: "Aylin'in Kına Gecesi",
       monogram: "A · KINA",
@@ -116,11 +105,7 @@ export const TEMPLATES_CATALOG_PART_B: readonly InvitationTemplate[] = [
     waxColor: "#B89352",
     envelopeBg: "#26211B",
     typographyMood: "Haute Couture Desert Silk",
-    tagline: {
-      EN: "Warm desert limestone, brushed champagne gold, and bilingual hosting for Dubai & destination weddings.",
-      DE: "Warmer Wüsten-Sandstein, gebürstetes Gold & mehrsprachige Gästeführung für Luxus-Hochzeiten.",
-      TR: "Dubai ve destinasyon düğünleri için sıcak çöl incisi tonları ve çok dilli lüks deneyim.",
-    },
+    tagline: TEMPLATE_TAGLINES["desert-pearl-wedding"],
     preview: {
       hostsLine: "Layla & Sebastian",
       monogram: "L & S",

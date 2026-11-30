@@ -15,6 +15,7 @@ interface TemplateCardItemProps {
   locale: Locale;
   copy: ITranslation["Showcase"];
   index: number;
+  layoutEnabled?: boolean;
 }
 
 const EDITORIAL_EASE: [number, number, number, number] = [0.22, 1, 0.36, 1];
@@ -31,12 +32,12 @@ const CARD_RISE: Variants = {
   gone: { opacity: 0, scale: 0.96, transition: { duration: 0.3 } },
 };
 
-export default function TemplateCardItem({ tpl, locale, copy, index }: TemplateCardItemProps) {
+export default function TemplateCardItem({ tpl, locale, copy, index, layoutEnabled = false }: TemplateCardItemProps) {
   const delay = (index % 3) * 0.12;
 
   return (
     <motion.article
-      layout
+      layout={layoutEnabled}
       variants={CARD_RISE}
       custom={delay}
       initial="hidden"
@@ -73,23 +74,17 @@ export default function TemplateCardItem({ tpl, locale, copy, index }: TemplateC
           <p className="mt-2.5 text-xs leading-relaxed text-[var(--ink-muted)]">{tpl.tagline[locale]}</p>
         </div>
 
-        <div className="mt-6 flex flex-wrap items-center gap-1.5">
-          <Link
-            href={buildLocalizedPath(`/templates/${tpl.slug}`, locale)}
-            className="flex-1 whitespace-nowrap rounded-full border border-[var(--border)] px-2.5 py-2 text-center text-[11px] font-semibold uppercase tracking-wider text-[var(--ink)] transition-all duration-300 hover:-translate-y-0.5 hover:border-[var(--accent)]"
-          >
-            {copy.previewCta}
-          </Link>
+        <div className="mt-6 flex items-center gap-2">
           <Link
             href={buildLocalizedPath(`/i/${tpl.slug}`, locale)}
-            className="inline-flex items-center gap-1 whitespace-nowrap rounded-full border border-[var(--border)] px-2.5 py-2 text-[11px] font-semibold uppercase tracking-wider text-[var(--ink)] transition-all duration-300 hover:-translate-y-0.5 hover:border-[var(--accent)]"
+            className="inline-flex flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-full border border-[var(--border)] px-3 py-2.5 text-[11px] font-semibold uppercase tracking-wider text-[var(--ink)] transition-all duration-300 hover:-translate-y-0.5 hover:border-[var(--accent)]"
           >
-            <span>Demo</span>
-            <ArrowUpRight className="h-3 w-3" strokeWidth={1.6} />
+            <span>{copy.previewCta}</span>
+            <ArrowUpRight className="h-3.5 w-3.5" strokeWidth={1.6} />
           </Link>
           <Link
             href={`${buildLocalizedPath("/studio", locale)}?template=${tpl.slug}`}
-            className="flex-1 whitespace-nowrap rounded-full bg-[var(--ink)] px-2.5 py-2 text-center text-[11px] font-semibold uppercase tracking-wider text-[var(--bg)] transition-all duration-300 hover:-translate-y-0.5 hover:shadow-[0_10px_22px_-10px_rgba(23,20,17,0.6)]"
+            className="flex-1 whitespace-nowrap rounded-full bg-[var(--ink)] px-3 py-2.5 text-center text-[11px] font-semibold uppercase tracking-wider text-[var(--bg)] transition-all duration-300 hover:-translate-y-0.5 hover:shadow-[0_10px_22px_-10px_rgba(23,20,17,0.6)]"
           >
             {copy.customizeCta}
           </Link>

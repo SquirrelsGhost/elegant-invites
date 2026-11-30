@@ -9,8 +9,9 @@ import EventActionStrip from "@/components/invite/EventActionStrip";
 import EventTimelineSection from "@/components/invite/EventTimelineSection";
 import InviteRsvpForm from "@/components/invite/InviteRsvpForm";
 import LiveCountdownBar from "@/components/invite/LiveCountdownBar";
+import PhotoWallLinkBanner from "@/components/invite/PhotoWallLinkBanner";
 import TemplateOrnamentSvg from "@/components/invite/TemplateOrnamentSvg";
-import type { Locale } from "@/lib/localeCatalog";
+import { LOCALE_META, type Locale } from "@/lib/localeCatalog";
 import { TRANSLATIONS } from "@/translations/Translations";
 import type { InviteExperienceData } from "@/types/invite.types";
 
@@ -37,8 +38,11 @@ export default function LuxuryInviteExperience({
   const activeCopy = TRANSLATIONS[guestLocale]?.InvitePreview ?? TRANSLATIONS.EN.InvitePreview;
   const p = data.palette;
 
+  const { lang, dir } = LOCALE_META[guestLocale] ?? LOCALE_META.EN;
+
   return (
-    <EnvelopeReveal
+    <div dir={dir} lang={lang}>
+      <EnvelopeReveal
       hostsLine={data.hostsLine}
       monogram={data.monogram}
       dateLabel={data.dateLabel}
@@ -178,6 +182,10 @@ export default function LuxuryInviteExperience({
 
           <InviteRsvpForm inviteSlug={data.slug} palette={p} copy={activeCopy} disabledDemo={previewMode} />
 
+          {data.photoLimit !== 0 && !previewMode && (
+            <PhotoWallLinkBanner slug={data.slug} locale={guestLocale} palette={p} />
+          )}
+
           {!data.whiteLabel && (
             <div className="mt-8 border-t pt-4 text-center" style={{ borderColor: p.border }}>
               <Link href="/?ref=invite" className="text-[11px] tracking-wide opacity-70 transition-opacity hover:opacity-100">
@@ -188,5 +196,6 @@ export default function LuxuryInviteExperience({
         </div>
       </div>
     </EnvelopeReveal>
+    </div>
   );
 }

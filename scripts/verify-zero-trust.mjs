@@ -29,7 +29,28 @@ const { computeTierUpgradeDeltaEur } = await import("../src/services/billing/eve
 const { evaluatePublishGate } = await import("../src/services/billing/studioEntitlements.ts");
 const { AuthTokenService } = await import("../src/services/sicherheit/AuthTokenService.ts");
 const { InvitationStore } = await import("../src/services/invites/InvitationStore.ts");
+const { PhotoStore } = await import("../src/services/invites/PhotoStore.ts");
+const { detectAllowedImageMime } = await import("../src/services/invites/photoValidation.ts");
 const { escapeCsvCell } = await import("../src/lib/inviteUtils.ts");
+const { ALL_LOCALES, LOCALE_META, getIntlLocale } = await import("../src/lib/localeCatalog.ts");
+const { TRANSLATIONS } = await import("../src/translations/Translations.ts");
+const { TEMPLATES_CATALOG } = await import("../src/data/templatesCatalog.ts");
+const { getLocalizedPreview } = await import("../src/data/previews/getLocalizedPreview.ts");
+const { getVelvetChampagneCopy } = await import("../src/translations/velvetChampagneCopy.ts");
+const { getBosphorusImperialCopy } = await import("../src/translations/bosphorusImperialCopy.ts");
+const { getAmalfiBotanicalCopy } = await import("../src/translations/amalfiBotanicalCopy.ts");
+const { getObsidianGoldCopy } = await import("../src/translations/obsidianGoldCopy.ts");
+const { getAtelierMinimalCopy } = await import("../src/translations/atelierMinimalCopy.ts");
+const { getSoireeNoirCopy } = await import("../src/translations/soireeNoirCopy.ts");
+const { getSultanahmetKinaCopy } = await import("../src/translations/sultanahmetKinaCopy.ts");
+const { getDesertPearlCopy } = await import("../src/translations/desertPearlCopy.ts");
+const { getKinaSuiteCopy } = await import("../src/translations/kinaSuiteCopy.ts");
+const { getSehzadeFermanCopy } = await import("../src/translations/sehzadeFermanCopy.ts");
+const { getCappadociaDawnCopy } = await import("../src/translations/cappadociaDawnCopy.ts");
+const { getHayalPerdesiCopy } = await import("../src/translations/hayalPerdesiCopy.ts");
+const { getAlhambraSapphireCopy } = await import("../src/translations/alhambraSapphireCopy.ts");
+const { getPeonyAquarelleCopy } = await import("../src/translations/peonyAquarelleCopy.ts");
+const { getOpalineAuraCopy } = await import("../src/translations/opalineAuraCopy.ts");
 
 function solveTestPow(ts = Date.now()) {
   for (let nonce = 0; nonce < 500_000; nonce++) {
@@ -453,7 +474,205 @@ describe("Elegant Invites — Pycie Zero-Trust & Multi-Tenant Billing Suite", ()
     assert.equal(findPolicy("GET", "/forgot-password")?.zone, "owner");
     assert.equal(findPolicy("GET", "/reset-password")?.zone, "owner");
     assert.equal(findPolicy("GET", "/verify-email")?.zone, "owner");
+    assert.equal(findPolicy("GET", "/studio/preview")?.access, "authenticated");
+    assert.equal(findPolicy("GET", "/studio/preview")?.zone, "owner");
+
+    const studioQueryRedirect = await proxy(
+      new NextRequest("http://localhost:3000/studio?template=velvet-champagne-wedding"),
+    );
+    assert.equal(studioQueryRedirect.status, 307);
+    assert.equal(
+      studioQueryRedirect.headers.get("location")?.includes("redirect=%2Fstudio%3Ftemplate%3Dvelvet-champagne-wedding"),
+      true,
+    );
 
     delete process.env.STRIPE_SECRET_KEY;
+  });
+
+  it("11. 12-Locale coverage across proxy rewrites, SEO catalog, RTL/Stripe rules, all 17 templates & signature copies", async () => {
+    assert.equal(ALL_LOCALES.length, 12);
+    assert.equal(LOCALE_META.AR.dir, "rtl");
+    assert.equal(LOCALE_META.AR.stripeLocale, "auto");
+    assert.equal(LOCALE_META.SQ.stripeLocale, "auto");
+
+    for (const loc of ALL_LOCALES) {
+      assert.ok(TRANSLATIONS[loc], `Missing TRANSLATIONS entry for ${loc}`);
+      assert.ok(TRANSLATIONS[loc].Hero.title.length > 0);
+      assert.ok(TRANSLATIONS[loc].InvitePreview.rsvpTitle.length > 0);
+      assert.ok(getIntlLocale(loc).length >= 5);
+    }
+
+    // Proxy localized rewrites & /en 308 redirect
+    for (const prefix of ["ar", "fr", "sq", "ru", "pl", "pt", "es", "it", "nl", "de", "tr"]) {
+      const res = await proxy(new NextRequest(`https://elegant-invites.com/${prefix}/templates`));
+      assert.equal(res.status, 200, `Expected 200 rewrite for /${prefix}/templates`);
+    }
+    const invitePrefixRes = await proxy(new NextRequest("https://elegant-invites.com/fr/i/velvet-champagne-wedding"));
+    assert.equal(invitePrefixRes.status, 200);
+    const enRedirect = await proxy(new NextRequest("https://elegant-invites.com/en/templates"));
+    assert.equal(enRedirect.status, 308);
+
+    // All 17 templates × all 12 locales: tagline + localized preview
+    assert.equal(TEMPLATES_CATALOG.length, 17);
+    for (const tpl of TEMPLATES_CATALOG) {
+      for (const loc of ALL_LOCALES) {
+        assert.ok(tpl.tagline[loc]?.length > 10, `Missing tagline for ${tpl.slug} in ${loc}`);
+        const preview = getLocalizedPreview(tpl, loc);
+        assert.ok(preview.headline.length > 5, `Missing preview headline for ${tpl.slug} in ${loc}`);
+        assert.ok(preview.dateLabel.length > 5, `Missing preview dateLabel for ${tpl.slug} in ${loc}`);
+        assert.ok(preview.schedule.length >= 3, `Missing schedule items for ${tpl.slug} in ${loc}`);
+      }
+    }
+
+    // All 15 signature editorial copy helpers across all 12 locales
+    const copyGetters = [
+      (l) => getVelvetChampagneCopy(l),
+      (l) => getBosphorusImperialCopy(l),
+      (l) => getAmalfiBotanicalCopy(l),
+      (l) => getObsidianGoldCopy(l),
+      (l) => getAtelierMinimalCopy(l),
+      (l) => getSoireeNoirCopy(l),
+      (l) => getSultanahmetKinaCopy(l),
+      (l) => getDesertPearlCopy(l),
+      (l) => getKinaSuiteCopy("bohca", l),
+      (l) => getKinaSuiteCopy("gul", l),
+      (l) => getKinaSuiteCopy("henna", l),
+      (l) => getSehzadeFermanCopy(l),
+      (l) => getCappadociaDawnCopy(l),
+      (l) => getHayalPerdesiCopy(l),
+      (l) => getAlhambraSapphireCopy(l),
+      (l) => getPeonyAquarelleCopy(l),
+      (l) => getOpalineAuraCopy(l),
+    ];
+    for (const getter of copyGetters) {
+      for (const loc of ALL_LOCALES) {
+        const c = getter(loc);
+        assert.ok(c.scrollCue.length > 0 && c.replyLead.length > 0 && c.until.length > 0);
+      }
+    }
+  });
+
+  it("12. Photo Wall validation/store, Essential bilingual clearing, claimUnlinkedOrderById & Cockpit summaries", async () => {
+    // Magic-byte validation
+    const validJpeg = Buffer.from([0xff, 0xd8, 0xff, 0xe0, 0x00, 0x10, 0x4a, 0x46, 0x49, 0x46, 0x00, 0x01]);
+    const validPng = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d]);
+    const validWebp = Buffer.from("RIFF0000WEBP", "ascii");
+    const badSvg = Buffer.from("<svg xmlns='http://www.w3.org/2000/svg'><script>alert(1)</script></svg>", "utf8");
+    const badHtml = Buffer.from("<!DOCTYPE html><html><body>xss</body></html>", "utf8");
+
+    assert.equal(detectAllowedImageMime(validJpeg), "image/jpeg");
+    assert.equal(detectAllowedImageMime(validPng), "image/png");
+    assert.equal(detectAllowedImageMime(validWebp), "image/webp");
+    assert.equal(detectAllowedImageMime(badSvg), null);
+    assert.equal(detectAllowedImageMime(badHtml), null);
+    assert.equal(detectAllowedImageMime(Buffer.from([1, 2, 3])), null);
+
+    // PhotoStore CRUD
+    const createdPhoto = await PhotoStore.create({
+      inviteSlug: "test-photo-wall-slug",
+      guestName: "Selin Kaya",
+      caption: "Cheers!",
+      mimeType: "image/jpeg",
+      bytes: validJpeg,
+      width: 1200,
+      height: 1500,
+    });
+    assert.match(createdPhoto.id, /^ph_[a-f0-9]{16}$/);
+    assert.equal(await PhotoStore.countBySlug("test-photo-wall-slug"), 1);
+    const listed = await PhotoStore.listBySlug("test-photo-wall-slug");
+    assert.equal(listed.length, 1);
+    assert.equal(listed[0].imageUrl, `/api/photos/file/${createdPhoto.id}`);
+    const bin = await PhotoStore.getBinaryById(createdPhoto.id);
+    assert.equal(bin?.mimeType, "image/jpeg");
+    assert.equal(bin?.bytes.equals(validJpeg), true);
+    assert.equal(await PhotoStore.deleteByIdForSlug(createdPhoto.id, "wrong-slug"), false);
+    assert.equal(await PhotoStore.deleteByIdForSlug(createdPhoto.id, "test-photo-wall-slug"), true);
+    assert.equal(await PhotoStore.countBySlug("test-photo-wall-slug"), 0);
+
+    // Route policies for Photo Wall
+    assert.equal(findPolicy("GET", "/i/test-photo-wall-slug/photos")?.access, "public");
+    assert.equal(findPolicy("GET", "/api/photos")?.access, "public");
+    assert.equal(findPolicy("POST", "/api/photos")?.access, "public");
+    assert.equal(findPolicy("GET", `/api/photos/file/${createdPhoto.id}`)?.access, "public");
+    assert.equal(findPolicy("GET", "/api/studio/invitations/inv_0123456789abcdef/photos")?.access, "authenticated");
+    assert.equal(findPolicy("DELETE", "/api/studio/invitations/inv_0123456789abcdef/photos")?.access, "authenticated");
+
+    // Essential pass clears secondaryLocale so subsequent Studio edits never hit 403
+    const pow = solveTestPow();
+    const reg = await CustomerAuthService.register({
+      name: "Bilingual Test",
+      email: "bilingual-essential@gmail.com",
+      password: "StrongPassword2026!",
+      powTs: pow.powTs,
+      powNonce: pow.powNonce,
+      userAgent: "TestUA",
+      ip: "198.51.100.91",
+    });
+    assert.equal(reg.status, "ok");
+    if (reg.status !== "ok") return;
+
+    const draftInv = await InvitationStore.create(reg.userId, {
+      slug: "bilingual-essential-draft",
+      templateSlug: "velvet-champagne-wedding",
+      title: "Bilingual Draft",
+      hostsLine: "A & B",
+      headline: "Welcome",
+      eventDateIso: "",
+      dateLabel: "2027",
+      timeLabel: "",
+      venueName: "Hall",
+      venueCity: "Munich",
+      venueAddress: "",
+      mapsUrl: "",
+      dressCode: "",
+      hostNote: "",
+      monogram: "A&B",
+      envelopeStyle: "wax-seal",
+      schedule: [],
+      locale: "EN",
+      secondaryLocale: "DE",
+    });
+    assert.equal(draftInv.ok, true);
+    if (!draftInv.ok) return;
+
+    await EventPassStore.recordPaidOrder({
+      orderId: "cs_test_essential_claim_1",
+      userId: null,
+      canonicalEmail: "different-stripe-email@gmail.com",
+      customerEmail: "different-stripe-email@gmail.com",
+      tier: "essential",
+      templateSlug: "velvet-champagne-wedding",
+      invitationId: null,
+      paymentIntentId: "pi_test_ess_1",
+      invoiceUrl: null,
+      upgradedFromOrderId: null,
+      amountCents: 2900,
+    });
+    const claimed = await EventPassStore.claimUnlinkedOrderById("cs_test_essential_claim_1", reg.userId);
+    assert.equal(claimed?.userId, reg.userId);
+    // Second claim attempt must fail
+    assert.equal(await EventPassStore.claimUnlinkedOrderById("cs_test_essential_claim_1", "usr_other"), null);
+
+    assert.equal(await InvitationStore.publishByIdForOwner(draftInv.record.id, reg.userId, "essential"), true);
+    const reloaded = await InvitationStore.findByIdForOwner(draftInv.record.id, reg.userId);
+    assert.equal(reloaded?.secondaryLocale, null);
+    assert.equal(reloaded?.published, true);
+    const gateAfter = await evaluatePublishGate({
+      userId: reg.userId,
+      invitationId: draftInv.record.id,
+      perms: ["invites:create", "invites:rsvp"],
+      published: true,
+      whiteLabel: false,
+      conciergeRequested: false,
+      hasSecondaryLocale: reloaded?.secondaryLocale !== null,
+    });
+    assert.equal(gateAfter.ok, true);
+
+    // Admin summaries return live counts
+    const ordersSummary = await EventPassStore.getAdminSummary();
+    assert.ok(ordersSummary.paidCount >= 1);
+    assert.ok(ordersSummary.totalRevenueCents >= 2900);
+    const invSummary = await InvitationStore.getAdminSummary();
+    assert.ok(invSummary.totalCount >= 1);
   });
 });

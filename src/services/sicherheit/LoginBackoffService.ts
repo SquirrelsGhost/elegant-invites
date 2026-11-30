@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
 import type { Pool } from "pg";
 import { getPool } from "@/db";
+import { ensureTableReady } from "@/db/ensureTableReady";
 
 export type BackoffScopeKind = "ip" | "hw" | "ip_email" | "user";
 export interface BackoffState { locked: boolean; retryAfterSeconds: number; failures: number }
@@ -33,12 +34,14 @@ export function hashBackoffScope(kind: BackoffScopeKind, raw: string): string | 
   return `${kind}:${digest}`;
 }
 
+const BACKOFF_SCHEMA_SQL = `CREATE TABLE IF NOT EXISTS ei_login_backoff (scope_key TEXT PRIMARY KEY, failures INTEGER NOT NULL DEFAULT 0, locked_until TIMESTAMPTZ, updated_at TIMESTAMPTZ NOT NULL DEFAULT now());`;
+
 let backoffTableReady: Promise<void> | null = null;
 function ensureBackoffTable(pool: Pool): Promise<void> {
-  backoffTableReady ??= pool
-    .query(`CREATE TABLE IF NOT EXISTS ei_login_backoff (scope_key TEXT PRIMARY KEY, failures INTEGER NOT NULL DEFAULT 0, locked_until TIMESTAMPTZ, updated_at TIMESTAMPTZ NOT NULL DEFAULT now());`)
-    .then(() => undefined)
-    .catch((err) => { backoffTableReady = null; throw err; });
+  backoffTableReady ??= ensureTableReady(pool, "ei_login_backoff", BACKOFF_SCHEMA_SQL).catch((err) => {
+    backoffTableReady = null;
+    throw err;
+  });
   return backoffTableReady;
 }
 

@@ -44,7 +44,6 @@ export default function FrostPrelude({ monogram, eyebrow, dateLabel, openLabel, 
       duration: CLEAR_SECONDS,
       ease: [0.6, 0, 0.2, 1],
       onUpdate: (radius) => {
-        root.style.setProperty("--r", `${radius.toFixed(1)}px`);
         root.style.setProperty("--s", (radius / start).toFixed(3));
         root.style.setProperty("--o", (1 - ((radius - start) / (end - start)) ** 2).toFixed(3));
       },

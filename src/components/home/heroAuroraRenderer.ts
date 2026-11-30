@@ -18,9 +18,42 @@ export interface AuroraScene {
 }
 
 const TAU = Math.PI * 2;
+const MOTE_SPRITE_SIZE = 64;
+const HALO_SPRITE_SIZE = 256;
+
+function buildRadialSprite(size: number, stops: readonly [number, string][]): HTMLCanvasElement {
+  const sprite = document.createElement("canvas");
+  sprite.width = size;
+  sprite.height = size;
+  const sctx = sprite.getContext("2d");
+  if (sctx) {
+    const half = size / 2;
+    const g = sctx.createRadialGradient(half, half, 0, half, half, half);
+    for (const [offset, color] of stops) g.addColorStop(offset, color);
+    sctx.fillStyle = g;
+    sctx.fillRect(0, 0, size, size);
+  }
+  return sprite;
+}
+
+function buildMoteSprite(rgb: string): HTMLCanvasElement {
+  return buildRadialSprite(MOTE_SPRITE_SIZE, [
+    [0, `rgba(${rgb}, 1)`],
+    [0.28, `rgba(${rgb}, 0.45)`],
+    [1, `rgba(${rgb}, 0)`],
+  ]);
+}
+
+function buildHaloSprite(rgb: string, isDark: boolean): HTMLCanvasElement {
+  return buildRadialSprite(HALO_SPRITE_SIZE, [
+    [0, `rgba(${rgb}, ${isDark ? 0.2 : 0.26})`],
+    [0.45, `rgba(${rgb}, ${isDark ? 0.06 : 0.09})`],
+    [1, `rgba(${rgb}, 0)`],
+  ]);
+}
 
 function seedMotes(width: number, height: number): Mote[] {
-  const count = Math.round(Math.min(110, Math.max(36, (width * height) / 15000)));
+  const count = Math.round(Math.min(56, Math.max(22, (width * height) / 26000)));
   return Array.from({ length: count }, () => {
     const depth = 0.25 + Math.random() * 0.75;
     return {
@@ -45,8 +78,15 @@ export function createAuroraScene(canvas: HTMLCanvasElement): AuroraScene | null
   let tint = "201, 164, 97";
   let dark = false;
   let lastMs = 0;
+  let moteSprite: HTMLCanvasElement | null = null;
+  let haloSprite: HTMLCanvasElement | null = null;
   const pointer = { x: 0.72, y: 0.3 };
   const glow = { x: 0.72, y: 0.3 };
+
+  const ensureSprites = () => {
+    if (!moteSprite) moteSprite = buildMoteSprite(tint);
+    if (!haloSprite) haloSprite = buildHaloSprite(tint, dark);
+  };
 
   return {
     resize(nextWidth, nextHeight, dpr) {
@@ -64,8 +104,11 @@ export function createAuroraScene(canvas: HTMLCanvasElement): AuroraScene | null
     setTint(rgb, isDark) {
       tint = rgb;
       dark = isDark;
+      moteSprite = buildMoteSprite(rgb);
+      haloSprite = buildHaloSprite(rgb, isDark);
     },
     draw(timeMs) {
+      ensureSprites();
       const dt = lastMs ? Math.min(0.05, (timeMs - lastMs) / 1000) : 0;
       lastMs = timeMs;
       glow.x += (pointer.x - glow.x) * 0.045;
@@ -74,12 +117,10 @@ export function createAuroraScene(canvas: HTMLCanvasElement): AuroraScene | null
 
       const gx = glow.x * width;
       const gy = glow.y * height;
-      const halo = ctx.createRadialGradient(gx, gy, 0, gx, gy, Math.max(width, height) * 0.42);
-      halo.addColorStop(0, `rgba(${tint}, ${dark ? 0.2 : 0.26})`);
-      halo.addColorStop(0.45, `rgba(${tint}, ${dark ? 0.06 : 0.09})`);
-      halo.addColorStop(1, `rgba(${tint}, 0)`);
-      ctx.fillStyle = halo;
-      ctx.fillRect(0, 0, width, height);
+      const haloR = Math.max(width, height) * 0.42;
+      if (haloSprite) {
+        ctx.drawImage(haloSprite, gx - haloR, gy - haloR, haloR * 2, haloR * 2);
+      }
 
       const shiftX = (glow.x - 0.5) * -46;
       const shiftY = (glow.y - 0.5) * -30;
@@ -95,15 +136,12 @@ export function createAuroraScene(canvas: HTMLCanvasElement): AuroraScene | null
         const px = mote.x + shiftX * mote.depth;
         const py = mote.y + shiftY * mote.depth;
         const bloom = mote.radius * 4;
-        const dot = ctx.createRadialGradient(px, py, 0, px, py, bloom);
-        dot.addColorStop(0, `rgba(${tint}, ${alpha})`);
-        dot.addColorStop(0.28, `rgba(${tint}, ${alpha * 0.45})`);
-        dot.addColorStop(1, `rgba(${tint}, 0)`);
-        ctx.fillStyle = dot;
-        ctx.beginPath();
-        ctx.arc(px, py, bloom, 0, TAU);
-        ctx.fill();
+        if (moteSprite) {
+          ctx.globalAlpha = alpha;
+          ctx.drawImage(moteSprite, px - bloom, py - bloom, bloom * 2, bloom * 2);
+        }
       }
+      ctx.globalAlpha = 1;
     },
   };
 }

@@ -82,12 +82,21 @@ export function isPublicInvitePath(pathname: string): boolean {
   return /^\/i\/[a-z0-9][a-z0-9-]{1,62}[a-z0-9]$/.test(pathname);
 }
 
+export function isPublicInvitePhotosPath(pathname: string): boolean {
+  return /^\/i\/[a-z0-9][a-z0-9-]{1,62}[a-z0-9]\/photos$/.test(pathname);
+}
+
 export function isPublicInviteOgPath(pathname: string): boolean {
   return /^\/i\/[a-z0-9][a-z0-9-]{1,62}[a-z0-9]\/opengraph-image(?:-[a-z0-9]+)?$/.test(pathname);
 }
 
 export function isLocalizableStrippedPath(pathname: string): boolean {
-  return LOCALIZABLE_PATHS.has(pathname) || isPublicTemplatePath(pathname) || isPublicInvitePath(pathname);
+  return (
+    LOCALIZABLE_PATHS.has(pathname) ||
+    isPublicTemplatePath(pathname) ||
+    isPublicInvitePath(pathname) ||
+    isPublicInvitePhotosPath(pathname)
+  );
 }
 
 export function parseLocalizedPathname(pathname: string):

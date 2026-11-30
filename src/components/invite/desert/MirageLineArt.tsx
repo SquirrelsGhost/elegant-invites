@@ -1,7 +1,7 @@
 // Needs a scroll-driven motion value to draw the palace and light its arches
 "use client";
 
-import { motion, useReducedMotion, useTransform, type MotionValue } from "framer-motion";
+import { motion, useTransform, type MotionValue } from "framer-motion";
 import {
   CENTRE_STROKES,
   GATE_ARCH_PATH,
@@ -23,7 +23,6 @@ function DrawnStroke({ stroke, progress }: { stroke: MirageStroke; progress: Mot
 
 /** A desert palace in one gold line: palms, wind towers, arcades and a domed gatehouse, mirrored in still water that shimmers like a mirage. */
 export default function MirageLineArt({ progress }: MirageLineArtProps) {
-  const reduced = useReducedMotion();
   const lamps = useTransform(progress, [0.78, 1], [0, 1], { clamp: true });
 
   return (
@@ -36,12 +35,6 @@ export default function MirageLineArt({ progress }: MirageLineArtProps) {
         <mask id="dp-mirage-mask" maskUnits="userSpaceOnUse" x="0" y="250" width="1000" height="150">
           <rect x="0" y="250" width="1000" height="150" fill="url(#dp-mirage-fade)" />
         </mask>
-        <filter id="dp-mirage-shimmer" x="-4%" y="-10%" width="108%" height="130%">
-          <feTurbulence type="fractalNoise" baseFrequency="0.003 0.085" numOctaves="1" seed="4" result="heat">
-            {!reduced && <animate attributeName="baseFrequency" dur="11s" values="0.003 0.085;0.003 0.13;0.003 0.085" repeatCount="indefinite" />}
-          </feTurbulence>
-          <feDisplacementMap in="SourceGraphic" in2="heat" scale="11" xChannelSelector="R" yChannelSelector="G" />
-        </filter>
       </defs>
 
       <g id="dp-mirage-palace">
@@ -62,7 +55,7 @@ export default function MirageLineArt({ progress }: MirageLineArtProps) {
         ))}
       </g>
 
-      <g mask="url(#dp-mirage-mask)" filter="url(#dp-mirage-shimmer)" className="dp-mirage-reflection">
+      <g mask="url(#dp-mirage-mask)" className="dp-mirage-reflection">
         <use href="#dp-mirage-palace" transform="translate(0 500) scale(1 -1)" />
       </g>
       {WATER_STROKES.map((stroke) => (

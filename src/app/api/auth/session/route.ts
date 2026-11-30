@@ -1,6 +1,7 @@
 import { err, ok } from "@/lib/api";
 import { extractClientIp } from "@/lib/rateLimit";
 import { readBoundedJsonObject } from "@/lib/sicherheit/requestGuard";
+import { claimCheckoutSessionForUser } from "@/services/billing/StripeWebhookService";
 import { CustomerAuthService } from "@/services/sicherheit/CustomerAuthService";
 import { SESSION_COOKIE_NAME, readCookie, verifySessionToken } from "@/services/sicherheit/SessionUserService";
 import { Sitzungswachdienst } from "@/services/sicherheit/Sitzungswachdienst";
@@ -42,6 +43,12 @@ export async function POST(req: Request): Promise<Response> {
     }
     if (result.status !== "ok") {
       return err("Invalid credentials or verification.", 401);
+    }
+
+    try {
+      await claimCheckoutSessionForUser(body.checkoutSessionId, result.userId);
+    } catch (claimErr) {
+      console.error("[POST /api/auth/session] Checkout claim failed:", claimErr);
     }
 
     const res = ok({ status: "ok", name: result.name, userId: result.userId });

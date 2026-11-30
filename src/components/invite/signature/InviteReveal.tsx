@@ -14,8 +14,8 @@ interface InviteRevealProps {
 
 export default function InviteReveal({ children, delay = 0, blur = false, className }: InviteRevealProps) {
   const reduced = useReducedMotion();
-  const hidden = blur ? { opacity: 0, y: 26, filter: "blur(10px)" } : { opacity: 0, y: 22 };
-  const shown = blur ? { opacity: 1, y: 0, filter: "blur(0px)" } : { opacity: 1, y: 0 };
+  const hidden = blur ? { opacity: 0, y: 24, scale: 0.985 } : { opacity: 0, y: 20 };
+  const shown = blur ? { opacity: 1, y: 0, scale: 1 } : { opacity: 1, y: 0 };
 
   return (
     <motion.div

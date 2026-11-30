@@ -52,10 +52,10 @@ export default function TemplateCatalogGrid({ locale, items, copy, showFilters =
         </div>
       )}
 
-      <motion.div layout className="grid gap-7 sm:grid-cols-2 lg:grid-cols-3">
+      <motion.div layout={showFilters} className="grid gap-7 sm:grid-cols-2 lg:grid-cols-3">
         <AnimatePresence mode="popLayout">
           {filtered.map((tpl, idx) => (
-            <TemplateCardItem key={tpl.slug} tpl={tpl} locale={locale} copy={copy} index={idx} />
+            <TemplateCardItem key={tpl.slug} tpl={tpl} locale={locale} copy={copy} index={idx} layoutEnabled={showFilters} />
           ))}
         </AnimatePresence>
       </motion.div>

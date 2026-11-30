@@ -1,7 +1,7 @@
 // Needs scroll position to pick the active chapter and fill the gold rail beside the steps
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { motion, useMotionValue, useMotionValueEvent, useScroll, useSpring } from "framer-motion";
 import JourneyStage from "@/components/home/journey/JourneyStage";
 import JourneyStepItem from "@/components/home/journey/JourneyStepItem";
@@ -12,14 +12,30 @@ interface HowItWorksJourneyProps {
 }
 
 export default function HowItWorksJourney({ steps }: HowItWorksJourneyProps) {
+  const rootRef = useRef<HTMLDivElement>(null);
   const stageRef = useRef<HTMLDivElement>(null);
   const listRef = useRef<HTMLOListElement>(null);
+  const inViewRef = useRef(false);
   const [active, setActive] = useState(0);
   const { scrollY } = useScroll();
   const rail = useMotionValue(0);
   const railFill = useSpring(rail, { stiffness: 120, damping: 26, restDelta: 0.001 });
 
+  useEffect(() => {
+    const el = rootRef.current;
+    if (!el) return;
+    const io = new IntersectionObserver(
+      ([entry]) => {
+        inViewRef.current = entry.isIntersecting;
+      },
+      { rootMargin: "240px 0px" },
+    );
+    io.observe(el);
+    return () => io.disconnect();
+  }, []);
+
   useMotionValueEvent(scrollY, "change", () => {
+    if (!inViewRef.current) return;
     const stage = stageRef.current?.getBoundingClientRect();
     const list = listRef.current?.getBoundingClientRect();
     if (!stage || !list || list.height === 0) return;
@@ -34,7 +50,7 @@ export default function HowItWorksJourney({ steps }: HowItWorksJourneyProps) {
   });
 
   return (
-    <div className="mt-10 grid gap-6 md:mt-14 md:grid-cols-2 md:gap-16">
+    <div ref={rootRef} className="mt-10 grid gap-6 md:mt-14 md:grid-cols-2 md:gap-16">
       <div ref={stageRef} className="hx-journey-sticky sticky top-[4.9rem] z-10 self-start md:top-[14vh]">
         <JourneyStage active={active} total={steps.length} />
       </div>

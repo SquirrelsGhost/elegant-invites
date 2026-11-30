@@ -60,7 +60,7 @@ export const TR_TRANSLATION: ITranslation = {
     subtitle: "Her tasarım iOS ve Android cihazlarda balmumu mühürlü zarf, canlı geri sayım, konum ve LCV formuyla açılır.",
     previewCta: "Canlı Önizleme",
     customizeCta: "Özelleştir",
-    allTemplatesCta: "Tüm 8 tasarımı gör",
+    allTemplatesCta: "Tüm 17 tasarımı gör",
     categories: {
       all: "Tüm Tasarımlar",
       wedding: "Düğün",
@@ -87,7 +87,7 @@ export const TR_TRANSLATION: ITranslation = {
     ctaLabel: "Paketi Aç",
     tierFeatures: {
       essential: ["1 yayında dijital davetiye", "Balmumu mühürlü zarf, geri sayım ve akış", "Harita ve .ics takvim kaydı", "12 ay barındırma"],
-      signature: ["Essential'daki her şey", "Özel URL (/i/isimler)", "QR Misafir Fotoğraf Duvarı (500)", "EN / DE / TR dil seçimi", "CSV misafir listesi indirme"],
+      signature: ["Essential'daki her şey", "Özel URL (/i/isimler)", "QR Misafir Fotoğraf Duvarı (500)", "İki dilli misafir seçici (12 dil)", "CSV misafir listesi indirme"],
       royal: ["Signature'daki her şey", "Sınırsız Fotoğraf Duvarı", "Markasız (White-Label) alt bilgi", "İsteğe bağlı: Davetiyenizi sizin yerinize biz hazırlıyoruz", "24 ay arşiv ve öncelikli destek"],
     },
   },
@@ -189,6 +189,8 @@ export const TR_TRANSLATION: ITranslation = {
   },
   Footer: {
     tagline: "Pycie güvencesiyle dijital lüks davetiye ve LCV platformu.",
+    templates: "Tasarımlar",
+    pricing: "Paketler",
     legal: "Yasal",
     privacy: "Gizlilik",
     terms: "Koşullar",

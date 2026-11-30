@@ -72,6 +72,16 @@ const nextConfig: NextConfig = {
       { key: "Cross-Origin-Resource-Policy", value: "same-origin" },
       { key: "X-Permitted-Cross-Domain-Policies", value: "none" },
     ];
+    const internalEmbed = [
+      { key: "X-Robots-Tag", value: "noindex, nofollow, noarchive" },
+      { key: "X-Frame-Options", value: "SAMEORIGIN" },
+      { key: "Content-Security-Policy", value: buildCsp("'self'") },
+      { key: "Referrer-Policy", value: "no-referrer" },
+      { key: "Cache-Control", value: "private, no-store, no-cache, must-revalidate" },
+      { key: "Cross-Origin-Opener-Policy", value: "same-origin" },
+      { key: "Cross-Origin-Resource-Policy", value: "same-origin" },
+      { key: "X-Permitted-Cross-Domain-Policies", value: "none" },
+    ];
     const securityBase = [
       { key: "X-Content-Type-Options", value: "nosniff" },
       { key: "X-DNS-Prefetch-Control", value: "off" },
@@ -105,6 +115,7 @@ const nextConfig: NextConfig = {
       { source: "/verify-email", headers: internal },
       { source: "/account", headers: internal },
       { source: "/studio", headers: internal },
+      { source: "/studio/preview", headers: internalEmbed },
       { source: "/cockpit", headers: internal },
       { source: "/cockpit/:path*", headers: internal },
       { source: `/:lang(${foreignPattern})/login`, headers: internal },
@@ -114,6 +125,14 @@ const nextConfig: NextConfig = {
       { source: `/:lang(${foreignPattern})/account`, headers: internal },
       { source: `/:lang(${foreignPattern})/studio`, headers: internal },
       { source: "/api/:path*", headers: internal },
+      {
+        source: "/api/photos/file/:id",
+        headers: [
+          { key: "Cache-Control", value: "public, max-age=31536000, immutable" },
+          { key: "X-Content-Type-Options", value: "nosniff" },
+          { key: "Cross-Origin-Resource-Policy", value: "same-origin" },
+        ],
+      },
     ];
   },
   async redirects() {

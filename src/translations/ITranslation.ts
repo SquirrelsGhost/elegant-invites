@@ -148,6 +148,8 @@ export interface ITranslation {
   };
   Footer: {
     tagline: string;
+    templates: string;
+    pricing: string;
     legal: string;
     privacy: string;
     terms: string;

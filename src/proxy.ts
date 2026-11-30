@@ -113,7 +113,7 @@ export async function proxy(req: NextRequest): Promise<NextResponse> {
   if (!user) {
     if (policy.kind === "page") {
       const loginUrl = new URL(resolveLoginTarget(), req.url);
-      loginUrl.searchParams.set("redirect", pathname);
+      loginUrl.searchParams.set("redirect", `${pathname}${req.nextUrl.search}`);
       return applyZoneHeaders(NextResponse.redirect(loginUrl), policy);
     }
     return NextResponse.json({ success: false, error: "Authentication required." }, { status: 401 });

@@ -4,6 +4,7 @@ import SuiteCover from "@/components/home/themes/SuiteCover";
 import SuiteFaceArt from "@/components/home/themes/SuiteFaceArt";
 import { getSuiteFace } from "@/components/home/themes/suiteFaces";
 import TemplateOrnamentSvg from "@/components/invite/TemplateOrnamentSvg";
+import { getLocalizedPreview } from "@/data/previews/getLocalizedPreview";
 import { buildLocalizedPath, type Locale } from "@/lib/seoLocales";
 import type { InvitationTemplate } from "@/types/invite.types";
 
@@ -17,6 +18,7 @@ interface TemplateCardPreviewProps {
 /** The miniature invitation at the top of a suite card; signature suites wear their real theme. */
 export default function TemplateCardPreview({ tpl, locale, categoryLabel, delay }: TemplateCardPreviewProps) {
   const face = getSuiteFace(tpl.slug);
+  const preview = getLocalizedPreview(tpl, locale);
   const accent = face?.accent ?? tpl.palette.accent;
 
   return (
@@ -55,12 +57,12 @@ export default function TemplateCardPreview({ tpl, locale, categoryLabel, delay 
         </div>
 
         <span className="mt-1.5 block text-[10px] font-semibold uppercase tracking-[0.26em]" style={{ color: accent }}>
-          {tpl.preview.monogram}
+          {preview.monogram}
         </span>
         <p className={`font-editorial mt-2 text-2xl leading-tight ${face ? "font-medium" : "font-semibold"}`}>
-          <span className={face ? `hx-foil-text ${face.nameClass}` : undefined}>{tpl.preview.hostsLine}</span>
+          <span className={face ? `hx-foil-text ${face.nameClass}` : undefined}>{preview.hostsLine}</span>
         </p>
-        <p className="mt-1 text-[11px] opacity-75">{tpl.preview.dateLabel}</p>
+        <p className="mt-1 text-[11px] opacity-75">{preview.dateLabel}</p>
       </div>
     </Link>
   );

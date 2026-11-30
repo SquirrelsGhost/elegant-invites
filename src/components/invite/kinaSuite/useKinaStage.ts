@@ -37,12 +37,18 @@ export function useKinaStage(): KinaStage {
   useEffect(() => {
     const root = rootRef.current;
     if (!root || !window.matchMedia("(pointer: fine)").matches) return;
+    const targets = Array.from(root.querySelectorAll<HTMLElement>(".vc-spotlight, .og-gloss, .am-cross, .oa-card"));
+    if (targets.length === 0) return;
     let raf = 0;
     const onMove = (e: PointerEvent) => {
       cancelAnimationFrame(raf);
       raf = requestAnimationFrame(() => {
-        root.style.setProperty("--mx", (e.clientX / window.innerWidth).toFixed(3));
-        root.style.setProperty("--my", (e.clientY / window.innerHeight).toFixed(3));
+        const mx = (e.clientX / window.innerWidth).toFixed(4);
+        const my = (e.clientY / window.innerHeight).toFixed(4);
+        for (const el of targets) {
+          el.style.setProperty("--mx", mx);
+          el.style.setProperty("--my", my);
+        }
       });
     };
     window.addEventListener("pointermove", onMove, { passive: true });

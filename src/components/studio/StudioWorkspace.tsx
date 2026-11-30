@@ -6,9 +6,11 @@ import { AnimatePresence, motion } from "framer-motion";
 import SpotlightCard from "@/components/motion/SpotlightCard";
 import StudioEditorForm from "@/components/studio/StudioEditorForm";
 import StudioPhonePreview from "@/components/studio/StudioPhonePreview";
+import StudioPhotosPanel from "@/components/studio/StudioPhotosPanel";
 import StudioRsvpPanel from "@/components/studio/StudioRsvpPanel";
 import { buildDraftFromTemplate, recordToDraftState, type StudioDraftState } from "@/components/studio/studioDraftHelper";
 import type { Locale } from "@/lib/localeCatalog";
+import { getPhotoWallCopy } from "@/translations/photoWallCopy";
 import type { ITranslation } from "@/translations/ITranslation";
 import type { EventPassOrder } from "@/types/billing.types";
 import type { InvitationRecord, PricingTierId } from "@/types/invite.types";
@@ -44,8 +46,10 @@ export default function StudioWorkspace({
   const [passByInvitationId, setPassByInvitationId] = useState<Record<string, PricingTierId>>({});
   const [availablePasses, setAvailablePasses] = useState<EventPassOrder[]>([]);
   const [isAdminOrDev, setIsAdminOrDev] = useState(false);
-  const [tab, setTab] = useState<"editor" | "rsvps">("editor");
+  const [tab, setTab] = useState<"editor" | "rsvps" | "photos">("editor");
   const [saving, setSaving] = useState(false);
+  const photoCopy = getPhotoWallCopy(locale);
+  const [newDraftNonce, setNewDraftNonce] = useState(0);
   const [statusMsg, setStatusMsg] = useState<string | null>(null);
   const [checkoutBanner, setCheckoutBanner] = useState<string | null>(
     checkoutState === "cancelled" ? "Checkout was cancelled. Your draft remains saved." : null,
@@ -120,6 +124,31 @@ export default function StudioWorkspace({
     }
   }
 
+  async function deleteCurrentInvitation(): Promise<void> {
+    if (!draft.id) return;
+    const deletedId = draft.id;
+    setSaving(true);
+    setStatusMsg(null);
+    try {
+      const res = await fetch(`/api/studio/invitations/${deletedId}`, { method: "DELETE" });
+      const json = (await res.json()) as { success?: boolean; error?: string };
+      if (!json.success) {
+        setStatusMsg(json.error ?? "Failed to delete invitation.");
+        return;
+      }
+      const remaining = invitations.filter((i) => i.id !== deletedId);
+      setInvitations(remaining);
+      setDraft(remaining[0] ? recordToDraftState(remaining[0]) : buildDraftFromTemplate(undefined, locale));
+      setNewDraftNonce((n) => n + 1);
+      setStatusMsg("Invitation deleted.");
+      await loadStudio(remaining[0]?.id ?? null).catch(() => undefined);
+    } catch {
+      setStatusMsg("Network error deleting invitation.");
+    } finally {
+      setSaving(false);
+    }
+  }
+
   const activePassTier: PricingTierId | null = draft.id ? (passByInvitationId[draft.id] ?? null) : null;
   const canPublishCurrent = isAdminOrDev || activePassTier !== null || availablePasses.length > 0;
   const canWhiteLabelCurrent = isAdminOrDev || activePassTier === "royal" || (!activePassTier && availablePasses.some((p) => p.tier === "royal"));
@@ -163,14 +192,19 @@ export default function StudioWorkspace({
             )}
             <button
               type="button"
-              onClick={() => { setDraft(buildDraftFromTemplate(undefined, locale)); setTab("editor"); }}
+              onClick={() => {
+                setDraft(buildDraftFromTemplate(undefined, locale));
+                setNewDraftNonce((n) => n + 1);
+                setTab("editor");
+              }}
               className="cursor-pointer rounded-full border border-[var(--border)] bg-[var(--surface)] px-4 py-2 text-xs font-semibold text-[var(--ink)] transition-colors hover:border-[var(--accent)]"
             >
               {copy.newInvite}
             </button>
             <div className="flex rounded-full border border-[var(--border)] bg-[var(--surface-muted)]/70 p-1">
-              {(["editor", "rsvps"] as const).map((tKey) => {
+              {(["editor", "rsvps", "photos"] as const).map((tKey) => {
                 const active = tab === tKey;
+                const label = tKey === "editor" ? copy.tabEditor : tKey === "rsvps" ? copy.tabRsvps : photoCopy.studioTabLabel;
                 return (
                   <button
                     key={tKey}
@@ -187,7 +221,7 @@ export default function StudioWorkspace({
                         className="absolute inset-0 rounded-full bg-[var(--ink)]"
                       />
                     )}
-                    <span className="relative z-10">{tKey === "editor" ? copy.tabEditor : copy.tabRsvps}</span>
+                    <span className="relative z-10">{label}</span>
                   </button>
                 );
               })}
@@ -208,7 +242,10 @@ export default function StudioWorkspace({
           >
             <div className="lg:col-span-7">
               <StudioEditorForm
+                key={newDraftNonce}
                 draft={draft}
+                locale={locale}
+                hasInitialTemplate={Boolean(initialTemplateSlug) && newDraftNonce === 0}
                 activePassTier={activePassTier}
                 availablePasses={availablePasses}
                 isAdminOrDev={isAdminOrDev}
@@ -220,13 +257,14 @@ export default function StudioWorkspace({
                 onChange={setDraft}
                 onSave={(pub) => void saveDraftAndReturnId(pub)}
                 onSaveBeforeCheckout={() => saveDraftAndReturnId(false)}
+                onDelete={deleteCurrentInvitation}
               />
             </div>
             <div className="lg:col-span-5">
-              <StudioPhonePreview draft={draft} copy={copy} />
+              <StudioPhonePreview draft={draft} locale={locale} />
             </div>
           </motion.div>
-        ) : (
+        ) : tab === "rsvps" ? (
           <motion.div
             key="studio-rsvps"
             initial={{ opacity: 0, y: 12 }}
@@ -241,6 +279,16 @@ export default function StudioWorkspace({
               locale={draft.locale}
               copy={copy}
             />
+          </motion.div>
+        ) : (
+          <motion.div
+            key="studio-photos"
+            initial={{ opacity: 0, y: 12 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -10 }}
+            transition={{ duration: 0.28 }}
+          >
+            <StudioPhotosPanel invitationId={draft.id} slug={draft.slug} locale={draft.locale} />
           </motion.div>
         )}
       </AnimatePresence>

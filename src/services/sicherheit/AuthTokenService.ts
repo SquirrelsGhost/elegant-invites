@@ -1,6 +1,7 @@
 import { createHash, randomBytes } from "node:crypto";
 import type { Pool } from "pg";
 import { getPool } from "@/db";
+import { ensureTableReady } from "@/db/ensureTableReady";
 import { readLocalDevVault, writeLocalDevVault } from "@/services/sicherheit/localDevJsonStore";
 
 export type AuthTokenPurpose = "verify_email" | "reset_password";
@@ -24,7 +25,10 @@ const SCHEMA_SQL = `
 
 let tableReady: Promise<void> | null = null;
 function ensureTokensTable(pool: Pool): Promise<void> {
-  tableReady ??= pool.query(SCHEMA_SQL).then(() => undefined).catch((e) => { tableReady = null; throw e; });
+  tableReady ??= ensureTableReady(pool, "ei_auth_tokens", SCHEMA_SQL).catch((e) => {
+    tableReady = null;
+    throw e;
+  });
   return tableReady;
 }
 

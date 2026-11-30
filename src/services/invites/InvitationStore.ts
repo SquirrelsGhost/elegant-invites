@@ -167,12 +167,98 @@ export class InvitationStore {
   }
 
   static async publishByIdForOwner(id: string, ownerUserId: string, tier: PricingTierId): Promise<boolean> {
+    const tierPatch: UpdateInvitationInput =
+      tier === "royal"
+        ? { whiteLabel: true }
+        : tier === "signature"
+          ? { whiteLabel: false, conciergeRequested: false }
+          : { secondaryLocale: null, whiteLabel: false, conciergeRequested: false };
     const res = await InvitationStore.update(id, ownerUserId, {
       published: true,
       tier,
-      ...(tier === "royal" ? { whiteLabel: true } : {}),
+      ...tierPatch,
     });
     return res.ok;
+  }
+
+  static async getAdminSummary(): Promise<{
+    totalCount: number;
+    publishedCount: number;
+    conciergeRequests: {
+      id: string;
+      slug: string;
+      hostsLine: string;
+      ownerUserId: string;
+      ownerEmail: string | null;
+      tier: PricingTierId;
+      eventDate: string;
+      venueCity: string;
+      updatedAt: string;
+    }[];
+  }> {
+    const pool = getPool();
+    if (!pool) {
+      const vault = readLocalDevVault();
+      const all = Object.values(vault.invitations);
+      return {
+        totalCount: all.length,
+        publishedCount: all.filter((i) => i.published).length,
+        conciergeRequests: all
+          .filter((i) => i.conciergeRequested)
+          .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))
+          .slice(0, 20)
+          .map((i) => ({
+            id: i.id,
+            slug: i.slug,
+            hostsLine: i.hostsLine,
+            ownerUserId: i.ownerUserId,
+            ownerEmail: vault.accounts[i.ownerUserId]?.email ?? null,
+            tier: i.tier,
+            eventDate: i.dateLabel,
+            venueCity: i.venueCity,
+            updatedAt: i.updatedAt,
+          })),
+      };
+    }
+    await ensureInvitationsTable(pool);
+    const [countsRes, conciergeRes] = await Promise.all([
+      pool.query<{ total: number; pub: number }>(
+        `SELECT COUNT(*)::int AS total, COUNT(*) FILTER (WHERE published)::int AS pub FROM ei_invitations`,
+      ),
+      pool.query<{
+        id: string;
+        slug: string;
+        hosts_line: string;
+        owner_user_id: string;
+        owner_email: string | null;
+        tier: string;
+        event_date: string;
+        venue_city: string;
+        updated_at: Date;
+      }>(
+        `SELECT i.id, i.slug, i.hosts_line, i.owner_user_id, u.email AS owner_email, i.tier, i.event_date, i.venue_city, i.updated_at
+         FROM ei_invitations i
+         LEFT JOIN ei_users u ON u.id = i.owner_user_id
+         WHERE i.concierge_requested = TRUE
+         ORDER BY i.updated_at DESC
+         LIMIT 20`,
+      ),
+    ]);
+    return {
+      totalCount: countsRes.rows[0]?.total ?? 0,
+      publishedCount: countsRes.rows[0]?.pub ?? 0,
+      conciergeRequests: conciergeRes.rows.map((r) => ({
+        id: r.id,
+        slug: r.slug,
+        hostsLine: r.hosts_line,
+        ownerUserId: r.owner_user_id,
+        ownerEmail: r.owner_email,
+        tier: (r.tier === "royal" || r.tier === "signature" ? r.tier : "essential") as PricingTierId,
+        eventDate: r.event_date,
+        venueCity: r.venue_city,
+        updatedAt: r.updated_at.toISOString(),
+      })),
+    };
   }
 
   static async unpublishById(id: string): Promise<boolean> {

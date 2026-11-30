@@ -13,6 +13,7 @@ interface StudioPassBarProps {
   isAdminOrDev: boolean;
   templateSlug: string;
   invitationId: string | null;
+  hasSecondaryLocale?: boolean;
   saving: boolean;
   onPublish: () => void;
   onSaveBeforeCheckout: () => Promise<string | null>;
@@ -33,6 +34,7 @@ export default function StudioPassBar({
   isAdminOrDev,
   templateSlug,
   invitationId,
+  hasSecondaryLocale = false,
   saving,
   onPublish,
   onSaveBeforeCheckout,
@@ -147,6 +149,11 @@ export default function StudioPassBar({
       >
         {busyTier ? "Redirecting to Stripe…" : `Unlock ${PRICING_TIERS.find((t) => t.id === selectedTier)?.name} Pass (€${PRICING_TIERS.find((t) => t.id === selectedTier)?.priceEur}) & Publish`}
       </button>
+      {selectedTier === "essential" && hasSecondaryLocale && (
+        <p className="text-[11px] text-amber-600 dark:text-amber-400">
+          Note: Essential is single-language; choosing Signature or Royal keeps your bilingual guest switcher.
+        </p>
+      )}
       {error && <p className="text-center text-amber-600 dark:text-amber-400">{error}</p>}
     </div>
   );

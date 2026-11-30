@@ -42,7 +42,7 @@ export default function MonthCalendar({ year, month, day, localeTag, progress }:
             <span key={i} className="pa-cal-day pa-cal-day-on font-editorial" aria-hidden="true">
               {value}
               <svg viewBox="0 0 100 100" className="pa-cal-ring">
-                <motion.path d="M60 9C82 12 96 32 92 54C88 79 62 95 38 89C14 83 3 58 11 36C19 15 43 3 70 12" filter="url(#pa-dry-brush)" style={{ pathLength: ring }} />
+                <motion.path d="M60 9C82 12 96 32 92 54C88 79 62 95 38 89C14 83 3 58 11 36C19 15 43 3 70 12" style={{ pathLength: ring }} />
               </svg>
             </span>
           ) : (

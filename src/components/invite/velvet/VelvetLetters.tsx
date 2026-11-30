@@ -13,8 +13,8 @@ interface VelvetLettersProps {
 
 export default function VelvetLetters({ text, play, delay = 0, className }: VelvetLettersProps) {
   const reduced = useReducedMotion();
-  const hidden = reduced ? { opacity: 0 } : { opacity: 0, y: "0.45em", rotateX: -55, filter: "blur(14px)" };
-  const shown = { opacity: 1, y: "0em", rotateX: 0, filter: "blur(0px)" };
+  const hidden = reduced ? { opacity: 0 } : { opacity: 0, y: "0.45em", rotateX: -55, scale: 0.96 };
+  const shown = { opacity: 1, y: "0em", rotateX: 0, scale: 1 };
 
   return (
     <span className={className} aria-label={text} role="text">

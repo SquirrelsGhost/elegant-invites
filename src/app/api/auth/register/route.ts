@@ -4,6 +4,7 @@ import { extractClientIp } from "@/lib/rateLimit";
 import { buildLocalizedPath } from "@/lib/seoLocales";
 import { readBoundedJsonObject, resolveTrustedOrigin } from "@/lib/sicherheit/requestGuard";
 import { MailService } from "@/services/mail/MailService";
+import { claimCheckoutSessionForUser } from "@/services/billing/StripeWebhookService";
 import { AuthTokenService } from "@/services/sicherheit/AuthTokenService";
 import { CustomerAuthService } from "@/services/sicherheit/CustomerAuthService";
 import { SESSION_COOKIE_NAME } from "@/services/sicherheit/SessionUserService";
@@ -37,6 +38,12 @@ export async function POST(req: NextRequest): Promise<Response> {
     if (result.status === "weak_password") return err(result.errorEn, 400);
     if (result.status === "email_taken") return err("An account with this email already exists.", 409);
     if (result.status !== "ok") return err("Registration failed.", 400);
+
+    try {
+      await claimCheckoutSessionForUser(body.checkoutSessionId, result.userId);
+    } catch (claimErr) {
+      console.error("[POST /api/auth/register] Checkout claim failed:", claimErr);
+    }
 
     try {
       const locale = await TranslationService.GetUserLocale();

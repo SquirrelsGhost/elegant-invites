@@ -1,6 +1,7 @@
 import { randomBytes } from "node:crypto";
 import type { Pool } from "pg";
 import { getPool } from "@/db";
+import { ensureTableReady } from "@/db/ensureTableReady";
 import { readLocalDevVault, writeLocalDevVault } from "@/services/sicherheit/localDevJsonStore";
 import type { RsvpSubmission, RsvpSummary } from "@/types/invite.types";
 
@@ -16,26 +17,28 @@ interface RsvpRow {
   created_at: Date;
 }
 
+const RSVP_SCHEMA_SQL = `
+  CREATE TABLE IF NOT EXISTS ei_rsvps (
+    id TEXT PRIMARY KEY,
+    invite_slug TEXT NOT NULL,
+    guest_name TEXT NOT NULL,
+    guest_email TEXT,
+    attending BOOLEAN NOT NULL,
+    party_size INTEGER NOT NULL DEFAULT 1,
+    dietary_note TEXT,
+    message TEXT,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+  );
+  CREATE INDEX IF NOT EXISTS idx_ei_rsvps_slug ON ei_rsvps (invite_slug);
+`;
+
 let rsvpTableReady: Promise<void> | null = null;
 
 function ensureRsvpTable(pool: Pool): Promise<void> {
-  rsvpTableReady ??= pool
-    .query(`
-      CREATE TABLE IF NOT EXISTS ei_rsvps (
-        id TEXT PRIMARY KEY,
-        invite_slug TEXT NOT NULL,
-        guest_name TEXT NOT NULL,
-        guest_email TEXT,
-        attending BOOLEAN NOT NULL,
-        party_size INTEGER NOT NULL DEFAULT 1,
-        dietary_note TEXT,
-        message TEXT,
-        created_at TIMESTAMPTZ NOT NULL DEFAULT now()
-      );
-      CREATE INDEX IF NOT EXISTS idx_ei_rsvps_slug ON ei_rsvps (invite_slug);
-    `)
-    .then(() => undefined)
-    .catch((err) => { rsvpTableReady = null; throw err; });
+  rsvpTableReady ??= ensureTableReady(pool, "ei_rsvps", RSVP_SCHEMA_SQL).catch((err) => {
+    rsvpTableReady = null;
+    throw err;
+  });
   return rsvpTableReady;
 }
 

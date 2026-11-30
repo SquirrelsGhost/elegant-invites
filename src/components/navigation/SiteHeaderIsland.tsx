@@ -17,6 +17,7 @@ interface SiteHeaderIslandProps {
   currentPath: string;
   nav: ITranslation["Nav"];
   languageSwitcherSlot: ReactNode;
+  mobileLanguageSwitcherSlot: ReactNode;
 }
 
 export default function SiteHeaderIsland({
@@ -24,6 +25,7 @@ export default function SiteHeaderIsland({
   currentPath,
   nav,
   languageSwitcherSlot,
+  mobileLanguageSwitcherSlot,
 }: SiteHeaderIslandProps) {
   const { scrollY } = useScroll();
   const [scrolled, setScrolled] = useState(false);
@@ -48,10 +50,10 @@ export default function SiteHeaderIsland({
   return (
     <header className="sticky top-3 z-40 px-3 sm:px-5">
       <div
-        className={`mx-auto flex max-w-6xl items-center justify-between gap-3 rounded-full border backdrop-blur-2xl transition-all duration-500 ease-[cubic-bezier(0.32,0.72,0,1)] ${
+        className={`mx-auto flex max-w-6xl transform-gpu items-center justify-between gap-3 rounded-full border backdrop-blur-md transition-[background-color,border-color,box-shadow,padding] duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] ${
           scrolled
             ? "border-[var(--border)] bg-[var(--surface)]/92 px-4 py-2 shadow-[0_18px_45px_-22px_rgba(20,16,12,0.28)] sm:px-5"
-            : "border-[var(--border)]/80 bg-[var(--surface)]/78 px-4 py-2.5 shadow-[0_10px_30px_-20px_rgba(20,16,12,0.16)] sm:px-6"
+            : "border-[var(--border)]/80 bg-[var(--surface)]/86 px-4 py-2.5 shadow-[0_10px_30px_-20px_rgba(20,16,12,0.16)] sm:px-6"
         }`}
       >
         <Link href={buildLocalizedPath("/", locale)} className="brand-logo group flex items-center gap-2.5 rounded-full">
@@ -103,7 +105,7 @@ export default function SiteHeaderIsland({
             accountHref={accountHref}
             loginLabel={nav.login}
             accountLabel={nav.account}
-            languageSwitcherSlot={languageSwitcherSlot}
+            languageSwitcherSlot={mobileLanguageSwitcherSlot}
           />
         </div>
       </div>

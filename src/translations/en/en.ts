@@ -60,7 +60,7 @@ export const EN_TRANSLATION: ITranslation = {
     subtitle: "Every suite opens with a tactile wax-seal envelope on iOS and Android, live countdown, map, and instant RSVP.",
     previewCta: "Live Preview",
     customizeCta: "Customize",
-    allTemplatesCta: "Browse all 8 suites",
+    allTemplatesCta: "Browse all 17 suites",
     categories: {
       all: "All Suites",
       wedding: "Wedding",
@@ -87,7 +87,7 @@ export const EN_TRANSLATION: ITranslation = {
     ctaLabel: "Unlock Pass",
     tierFeatures: {
       essential: ["1 published mobile invitation", "Wax-seal reveal, countdown & timeline", "Maps & .ics calendar download", "12-month hosting"],
-      signature: ["Everything in Essential", "Custom URL slug (/i/names)", "QR Guest Photo Wall (500 photos)", "EN / DE / TR guest switcher", "CSV guest list export"],
+      signature: ["Everything in Essential", "Custom URL slug (/i/names)", "QR Guest Photo Wall (500 photos)", "Bilingual guest switcher (12 languages)", "CSV guest list export"],
       royal: ["Everything in Signature", "Unlimited Guest Photo Wall", "White-label footer toggle", "Optional Done-for-You Concierge Setup", "24-month archive & priority support"],
     },
   },
@@ -189,6 +189,8 @@ export const EN_TRANSLATION: ITranslation = {
   },
   Footer: {
     tagline: "Digital luxury stationery & live event RSVP platform by Pycie.",
+    templates: "Atelier",
+    pricing: "Passes",
     legal: "Legal",
     privacy: "Privacy",
     terms: "Terms",

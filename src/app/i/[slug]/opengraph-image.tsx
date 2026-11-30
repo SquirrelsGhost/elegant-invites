@@ -8,13 +8,13 @@ export const contentType = "image/png";
 
 export default async function OpenGraphInviteImage(props: { params: Promise<{ slug: string }> }) {
   const { slug } = await props.params;
-  const dbInvite = await InvitationStore.findBySlug(slug);
-  const tpl = getTemplateBySlug(slug) ?? TEMPLATES_CATALOG[0];
+  const tpl = getTemplateBySlug(slug);
+  const dbInvite = tpl ? null : await InvitationStore.findBySlug(slug);
 
   const data =
     dbInvite && dbInvite.published
       ? recordToExperienceData(dbInvite)
-      : templateToExperienceData(tpl, "EN");
+      : templateToExperienceData(tpl ?? TEMPLATES_CATALOG[0], "EN");
 
   return new ImageResponse(
     (

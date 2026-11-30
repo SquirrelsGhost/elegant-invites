@@ -26,6 +26,8 @@ export default function HeroAuroraCanvas({ className = "" }: HeroAuroraCanvasPro
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     let frame = 0;
     let visible = true;
+    let hostWidth = 1;
+    let hostHeight = 1;
 
     const applyTint = () => {
       const { rgb, dark } = readTint();
@@ -33,7 +35,9 @@ export default function HeroAuroraCanvas({ className = "" }: HeroAuroraCanvasPro
     };
     const fit = () => {
       const rect = host.getBoundingClientRect();
-      scene.resize(rect.width, rect.height, Math.min(window.devicePixelRatio || 1, 2));
+      hostWidth = Math.max(1, rect.width);
+      hostHeight = Math.max(1, rect.height);
+      scene.resize(rect.width, rect.height, Math.min(window.devicePixelRatio || 1, 1.25));
       if (reduced) scene.draw(0);
     };
     const loop = (time: number) => {
@@ -45,8 +49,7 @@ export default function HeroAuroraCanvas({ className = "" }: HeroAuroraCanvasPro
       if (!reduced && visible && !document.hidden) frame = requestAnimationFrame(loop);
     };
     const onPointer = (e: PointerEvent) => {
-      const rect = host.getBoundingClientRect();
-      scene.setPointer((e.clientX - rect.left) / rect.width, (e.clientY - rect.top) / rect.height);
+      scene.setPointer(e.clientX / hostWidth, Math.min(1, Math.max(0, e.clientY / hostHeight)));
     };
 
     applyTint();
@@ -65,7 +68,7 @@ export default function HeroAuroraCanvas({ className = "" }: HeroAuroraCanvasPro
       if (reduced) scene.draw(0);
     });
     themeObs.observe(document.documentElement, { attributes: true, attributeFilter: ["class"] });
-    host.addEventListener("pointermove", onPointer);
+    host.addEventListener("pointermove", onPointer, { passive: true });
     document.addEventListener("visibilitychange", start);
 
     return () => {

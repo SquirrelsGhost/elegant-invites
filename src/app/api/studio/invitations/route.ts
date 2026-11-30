@@ -5,6 +5,8 @@ import { readBoundedJsonObject } from "@/lib/sicherheit/requestGuard";
 import { EventPassStore } from "@/services/billing/EventPassStore";
 import { evaluatePublishGate, isAdminOrDevBypass, resolveStudioState } from "@/services/billing/studioEntitlements";
 import { InvitationStore } from "@/services/invites/InvitationStore";
+import { MailService } from "@/services/mail/MailService";
+import { CustomerAccountStore } from "@/services/sicherheit/CustomerAccountStore";
 
 export async function GET(): Promise<Response> {
   try {
@@ -54,6 +56,22 @@ export async function POST(req: Request): Promise<Response> {
 
     if (parsed.data.published && !isAdminOrDevBypass(perms) && gate.boundPass) {
       await EventPassStore.bindOrderToInvitation(gate.boundPass.orderId, userId, created.record.id);
+    }
+    if (created.record.published && created.record.conciergeRequested) {
+      try {
+        const account = await CustomerAccountStore.findById(userId);
+        await MailService.sendConciergeRequestNotification({
+          invitationId: created.record.id,
+          slug: created.record.slug,
+          hostsLine: created.record.hostsLine,
+          ownerName: account?.name ?? decodeURIComponent(hdrs.get("x-user-name") ?? "Host"),
+          ownerEmail: account?.email ?? "unknown@elegant-invites.com",
+          eventDate: created.record.dateLabel,
+          venueCity: created.record.venueCity,
+        });
+      } catch (mailError) {
+        console.error("[POST /api/studio/invitations] Concierge alert failed:", mailError);
+      }
     }
     return ok({ invitation: created.record }, 201);
   } catch (error) {

@@ -10,6 +10,7 @@ import AtelierMinimalExperience from "@/components/invite/atelier/AtelierMinimal
 import BosphorusImperialExperience from "@/components/invite/bosphorus/BosphorusImperialExperience";
 import DesertPearlExperience from "@/components/invite/desert/DesertPearlExperience";
 import InviteLocaleSwitch from "@/components/invite/signature/InviteLocaleSwitch";
+import PhotoWallLinkBanner from "@/components/invite/PhotoWallLinkBanner";
 import SultanahmetKinaExperience from "@/components/invite/kina/SultanahmetKinaExperience";
 import ObsidianGoldExperience from "@/components/invite/obsidian/ObsidianGoldExperience";
 import SoireeNoirExperience from "@/components/invite/soiree/SoireeNoirExperience";
@@ -20,7 +21,7 @@ import HayalPerdesiExperience from "@/components/invite/perde/HayalPerdesiExperi
 import AlhambraSapphireExperience from "@/components/invite/alhambra/AlhambraSapphireExperience";
 import PeonyAquarelleExperience from "@/components/invite/peony/PeonyAquarelleExperience";
 import OpalineAuraExperience from "@/components/invite/opaline/OpalineAuraExperience";
-import type { Locale } from "@/lib/localeCatalog";
+import { LOCALE_META, type Locale } from "@/lib/localeCatalog";
 import { TRANSLATIONS } from "@/translations/Translations";
 import type { InviteExperienceData } from "@/types/invite.types";
 
@@ -51,21 +52,37 @@ const EXPERIENCES: Record<string, typeof VelvetChampagneExperience | undefined> 
 };
 
 export default function SignatureInviteExperience({ data, previewMode = false }: SignatureInviteExperienceProps) {
-  const [guestLocale, setGuestLocale] = useState<Locale>(data.locale);
+  const [overrideLocale, setOverrideLocale] = useState<{ base: Locale; active: Locale } | null>(null);
+  const guestLocale = overrideLocale && overrideLocale.base === data.locale ? overrideLocale.active : data.locale;
   const copy = TRANSLATIONS[guestLocale]?.InvitePreview ?? TRANSLATIONS.EN.InvitePreview;
   const locales = data.secondaryLocale ? [data.locale, data.secondaryLocale] : [data.locale];
   const Experience = EXPERIENCES[data.templateSlug];
   if (!Experience) return null;
 
+  const { lang, dir } = LOCALE_META[guestLocale] ?? LOCALE_META.EN;
+
   return (
-    <Experience
-      data={data}
-      copy={copy}
-      locale={guestLocale}
-      previewMode={previewMode}
-      localeSwitch={
-        locales.length > 1 ? <InviteLocaleSwitch locales={locales} active={guestLocale} onChange={setGuestLocale} /> : null
-      }
-    />
+    <div dir={dir} lang={lang}>
+      <Experience
+        data={data}
+        copy={copy}
+        locale={guestLocale}
+        previewMode={previewMode}
+        localeSwitch={
+          locales.length > 1 ? (
+            <InviteLocaleSwitch
+              locales={locales}
+              active={guestLocale}
+              onChange={(loc) => setOverrideLocale({ base: data.locale, active: loc })}
+            />
+          ) : null
+        }
+      />
+      {data.photoLimit !== 0 && !previewMode && (
+        <div className="pb-16 pt-4" style={{ backgroundColor: data.palette.surface }}>
+          <PhotoWallLinkBanner slug={data.slug} locale={guestLocale} palette={data.palette} />
+        </div>
+      )}
+    </div>
   );
 }

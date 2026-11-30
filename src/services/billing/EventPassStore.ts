@@ -90,6 +90,48 @@ export class EventPassStore {
     return claimed;
   }
 
+  static async claimUnlinkedOrderById(orderId: string, userId: string): Promise<EventPassOrder | null> {
+    const cleanId = orderId.trim();
+    if (!cleanId) return null;
+    const pool = getPool();
+    let claimed: EventPassOrder | null;
+    if (!pool) {
+      claimed = localEventPassOps.claimByOrderId(cleanId, userId);
+    } else {
+      await ensureOrdersTable(pool);
+      const { rows } = await pool.query<OrderRow>(
+        `UPDATE ei_orders SET user_id = $1
+         WHERE order_id = $2 AND status = 'paid' AND user_id IS NULL
+           AND created_at >= now() - interval '24 hours'
+         RETURNING *`,
+        [userId, cleanId],
+      );
+      claimed = rows[0] ? mapOrderRow(rows[0]) : null;
+    }
+    if (claimed) await syncUserPermissions(userId);
+    return claimed;
+  }
+
+  static async getAdminSummary(): Promise<{ paidCount: number; totalRevenueCents: number; recentOrders: EventPassOrder[] }> {
+    const pool = getPool();
+    if (!pool) return localEventPassOps.getAdminSummary();
+    await ensureOrdersTable(pool);
+    const [statsRes, recentRes] = await Promise.all([
+      pool.query<{ paid_count: number; total_cents: number }>(
+        `SELECT
+           COUNT(*) FILTER (WHERE status = 'paid')::int AS paid_count,
+           COALESCE(SUM(amount_cents) FILTER (WHERE status IN ('paid', 'upgraded')), 0)::int AS total_cents
+         FROM ei_orders`,
+      ),
+      pool.query<OrderRow>(`SELECT * FROM ei_orders ORDER BY created_at DESC LIMIT 10`),
+    ]);
+    return {
+      paidCount: statsRes.rows[0]?.paid_count ?? 0,
+      totalRevenueCents: statsRes.rows[0]?.total_cents ?? 0,
+      recentOrders: recentRes.rows.map(mapOrderRow),
+    };
+  }
+
   static async bindOrderToInvitation(orderId: string, userId: string, invitationId: string): Promise<boolean> {
     const pool = getPool();
     if (!pool) return localEventPassOps.bindOrder(orderId, userId, invitationId);

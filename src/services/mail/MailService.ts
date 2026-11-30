@@ -129,4 +129,31 @@ export class MailService {
       ),
     });
   }
+
+  static async sendConciergeRequestNotification(params: {
+    invitationId: string;
+    slug: string;
+    hostsLine: string;
+    ownerName: string;
+    ownerEmail: string;
+    eventDate: string;
+    venueCity: string;
+  }): Promise<boolean> {
+    const to = process.env.SUPPORT_NOTIFY_EMAIL?.trim() || "contact@pycie.com";
+    const liveUrl = `https://elegant-invites.com/i/${params.slug}`;
+    return MailService.send({
+      to,
+      subject: `[Royal Concierge] ${params.hostsLine} (/i/${params.slug})`,
+      text: `New Royal Concierge request:\nHosts: ${params.hostsLine}\nOwner: ${params.ownerName} (${params.ownerEmail})\nDate: ${params.eventDate}\nCity: ${params.venueCity}\nInvitation ID: ${params.invitationId}\nLive URL: ${liveUrl}`,
+      html: wrapLuxuryMail(
+        "Royal Concierge Setup Requested",
+        `<p>A host requested <strong>Done-for-You Royal Concierge</strong> setup.</p>
+        <p><strong>Hosts:</strong> ${escapeHtml(params.hostsLine)}<br/>
+        <strong>Account:</strong> ${escapeHtml(params.ownerName)} (${escapeHtml(params.ownerEmail)})<br/>
+        <strong>Event:</strong> ${escapeHtml(params.eventDate)} · ${escapeHtml(params.venueCity)}<br/>
+        <strong>Invitation ID:</strong> ${escapeHtml(params.invitationId)}</p>
+        <p style="margin-top:18px"><a href="${escapeHtml(liveUrl)}" style="display:inline-block;padding:11px 22px;background:#1b1815;color:#faf7f2;text-decoration:none;border-radius:999px;font-size:13px;font-weight:600">Open Live Invitation</a></p>`,
+      ),
+    });
+  }
 }

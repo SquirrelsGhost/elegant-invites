@@ -50,12 +50,12 @@ function drawVeins(ctx: CanvasRenderingContext2D, s: Slab, front: number): void 
   ctx.lineWidth = 0.8;
   ctx.stroke();
   traceVeins(ctx, s, front, true);
-  ctx.shadowColor = "rgba(226,186,110,0.95)";
-  ctx.shadowBlur = 16;
+  ctx.strokeStyle = "rgba(226,186,110,0.22)";
+  ctx.lineWidth = 10;
+  ctx.stroke();
   ctx.strokeStyle = "rgba(201,164,101,0.6)";
   ctx.lineWidth = 4;
   ctx.stroke();
-  ctx.shadowBlur = 0;
   ctx.strokeStyle = "#f8ebc8";
   ctx.lineWidth = 1.5;
   ctx.stroke();

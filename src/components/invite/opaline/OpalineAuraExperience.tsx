@@ -16,7 +16,7 @@ import SignatureCountdown from "@/components/invite/signature/SignatureCountdown
 import SignatureRsvpForm from "@/components/invite/signature/SignatureRsvpForm";
 import { useSignatureStage } from "@/components/invite/signature/useSignatureStage";
 import VelvetRsvpFinale from "@/components/invite/velvet/VelvetRsvpFinale";
-import type { Locale } from "@/lib/localeCatalog";
+import { getIntlLocale, type Locale } from "@/lib/localeCatalog";
 import type { ITranslation } from "@/translations/ITranslation";
 import { getOpalineAuraCopy } from "@/translations/opalineAuraCopy";
 import type { InviteExperienceData } from "@/types/invite.types";
@@ -28,8 +28,6 @@ interface OpalineAuraExperienceProps {
   previewMode: boolean;
   localeSwitch?: ReactNode;
 }
-
-const LOCALE_TAG: Record<string, string> = { EN: "en-GB", DE: "de-DE", TR: "tr-TR" };
 
 export default function OpalineAuraExperience({ data, copy, locale, previewMode, localeSwitch }: OpalineAuraExperienceProps) {
   const { rootRef, revealed, preludeDone, reveal, finish, replay } = useSignatureStage();
@@ -64,7 +62,7 @@ export default function OpalineAuraExperience({ data, copy, locale, previewMode,
       <PrismDivider />
       <OpalineDateScene
         eventDateIso={data.eventDateIso}
-        localeTag={LOCALE_TAG[locale] ?? "en-GB"}
+        localeTag={getIntlLocale(locale)}
         timeLabel={data.timeLabel}
         chapter={oa.chapterDate}
         untilLabel={oa.until}

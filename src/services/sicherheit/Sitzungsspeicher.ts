@@ -1,5 +1,6 @@
 import type { Pool, QueryResultRow } from "pg";
 import { getPool } from "@/db";
+import { ensureTableReady } from "@/db/ensureTableReady";
 
 export interface SessionRecord {
   sessionId: string; userId: string; userAgentHash: string; deviceHash?: string;
@@ -70,21 +71,23 @@ const memoryStore: Sitzungsspeicher = {
   },
 };
 
+const SESSIONS_SCHEMA_SQL = `
+  CREATE TABLE IF NOT EXISTS ei_sessions (
+    session_id TEXT PRIMARY KEY, user_id TEXT NOT NULL, user_agent_hash TEXT NOT NULL,
+    device_hash TEXT, current_token_id TEXT NOT NULL, previous_token_id TEXT,
+    rotated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    expires_at TIMESTAMPTZ NOT NULL DEFAULT (now() + interval '4 hours'),
+    revoked BOOLEAN NOT NULL DEFAULT FALSE, created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+  );
+  CREATE INDEX IF NOT EXISTS idx_ei_sessions_user ON ei_sessions (user_id);
+`;
+
 let tableReady: Promise<void> | null = null;
 function ensureTable(pool: Pool): Promise<void> {
-  tableReady ??= pool
-    .query(`
-      CREATE TABLE IF NOT EXISTS ei_sessions (
-        session_id TEXT PRIMARY KEY, user_id TEXT NOT NULL, user_agent_hash TEXT NOT NULL,
-        device_hash TEXT, current_token_id TEXT NOT NULL, previous_token_id TEXT,
-        rotated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
-        expires_at TIMESTAMPTZ NOT NULL DEFAULT (now() + interval '4 hours'),
-        revoked BOOLEAN NOT NULL DEFAULT FALSE, created_at TIMESTAMPTZ NOT NULL DEFAULT now()
-      );
-      CREATE INDEX IF NOT EXISTS idx_ei_sessions_user ON ei_sessions (user_id);
-    `)
-    .then(() => undefined)
-    .catch((err) => { tableReady = null; throw err; });
+  tableReady ??= ensureTableReady(pool, "ei_sessions", SESSIONS_SCHEMA_SQL).catch((err) => {
+    tableReady = null;
+    throw err;
+  });
   return tableReady;
 }
 

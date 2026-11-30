@@ -1,4 +1,5 @@
 import type { Pool } from "pg";
+import { ensureTableReady } from "@/db/ensureTableReady";
 import { getPricingTier } from "@/lib/constants";
 import type { LocalOrderRecord } from "@/services/sicherheit/localDevJsonStore";
 import type { EventPassOrder, OrderStatus } from "@/types/billing.types";
@@ -84,7 +85,10 @@ const ORDERS_SCHEMA_SQL = `
 
 let ordersTableReady: Promise<void> | null = null;
 export function ensureOrdersTable(pool: Pool): Promise<void> {
-  ordersTableReady ??= pool.query(ORDERS_SCHEMA_SQL).then(() => undefined).catch((e) => { ordersTableReady = null; throw e; });
+  ordersTableReady ??= ensureTableReady(pool, "ei_orders", ORDERS_SCHEMA_SQL).catch((e) => {
+    ordersTableReady = null;
+    throw e;
+  });
   return ordersTableReady;
 }
 

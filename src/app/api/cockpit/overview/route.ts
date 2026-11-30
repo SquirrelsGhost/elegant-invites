@@ -1,8 +1,11 @@
-import { err, ok } from "@/lib/api";
 import { TEMPLATES_CATALOG } from "@/data/templatesCatalog";
+import { err, ok } from "@/lib/api";
 import { PRICING_TIERS } from "@/lib/constants";
+import { EventPassStore } from "@/services/billing/EventPassStore";
+import { InvitationStore } from "@/services/invites/InvitationStore";
+import { PhotoStore } from "@/services/invites/PhotoStore";
 import { RsvpStore } from "@/services/invites/RsvpStore";
-import { readLocalDevVault } from "@/services/sicherheit/localDevJsonStore";
+import { CustomerAccountStore } from "@/services/sicherheit/CustomerAccountStore";
 
 export async function GET(req: Request): Promise<Response> {
   try {
@@ -10,14 +13,28 @@ export async function GET(req: Request): Promise<Response> {
     if (!operatorId) {
       return err("Unauthorized", 401);
     }
-    const rsvpCount = await RsvpStore.countAll();
-    const localOrders = Object.keys(readLocalDevVault().orders).length;
+
+    const [usersCount, ordersSummary, invSummary, rsvpCount, photosCount] = await Promise.all([
+      CustomerAccountStore.countAll(),
+      EventPassStore.getAdminSummary(),
+      InvitationStore.getAdminSummary(),
+      RsvpStore.countAll(),
+      PhotoStore.countAll(),
+    ]);
+
     return ok({
       operatorId,
       templatesCount: TEMPLATES_CATALOG.length,
       tiersCount: PRICING_TIERS.length,
+      usersCount,
+      paidOrdersCount: ordersSummary.paidCount,
+      totalRevenueEur: Math.round(ordersSummary.totalRevenueCents / 100),
+      invitationsCount: invSummary.totalCount,
+      publishedInvitationsCount: invSummary.publishedCount,
       rsvpCount,
-      localOrders,
+      photosCount,
+      conciergeRequests: invSummary.conciergeRequests,
+      recentOrders: ordersSummary.recentOrders,
     });
   } catch (error) {
     console.error("[GET /api/cockpit/overview]", error);

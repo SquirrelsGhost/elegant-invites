@@ -1,3 +1,4 @@
+import { TEMPLATE_TAGLINES } from "@/data/templateTaglines";
 import type { InvitationTemplate } from "@/types/invite.types";
 
 /** Further henna-night suites beside "Sultanahmet Kına"; each has its own signature experience. */
@@ -12,11 +13,7 @@ export const TEMPLATES_CATALOG_KINA: readonly InvitationTemplate[] = [
     waxColor: "#B8934F",
     envelopeBg: "#0B2A22",
     typographyMood: "Emerald Velvet & Dival Gold",
-    tagline: {
-      EN: "An emerald velvet bohça embroidered in gold unfolds into a regal henna night.",
-      DE: "Eine goldbestickte Bohça aus smaragdgrünem Samt entfaltet sich zur königlichen Henna-Nacht.",
-      TR: "Sırma işlemeli zümrüt kadife bohça açılır, saray zarafetinde bir kına gecesi başlar.",
-    },
+    tagline: TEMPLATE_TAGLINES["zumrut-bohca-kina"],
     preview: {
       hostsLine: "Zeynep'in Kına Gecesi",
       monogram: "Z · KINA",
@@ -47,11 +44,7 @@ export const TEMPLATES_CATALOG_KINA: readonly InvitationTemplate[] = [
     waxColor: "#B5475E",
     envelopeBg: "#4A1524",
     typographyMood: "Rose Garden & Blush Silk",
-    tagline: {
-      EN: "A rose opens petal by petal into a blush garden henna night with drifting petals.",
-      DE: "Eine Rose öffnet sich Blatt für Blatt zur Henna-Nacht im Rosengarten, zart in Rosé.",
-      TR: "Yaprak yaprak açan bir gül, pudra tonlarında bir bahçe kınasına davet eder.",
-    },
+    tagline: TEMPLATE_TAGLINES["gul-bahcesi-kina"],
     preview: {
       hostsLine: "Elif'in Kına Gecesi",
       monogram: "E · KINA",
@@ -82,11 +75,7 @@ export const TEMPLATES_CATALOG_KINA: readonly InvitationTemplate[] = [
     waxColor: "#B4552F",
     envelopeBg: "#3B1A10",
     typographyMood: "Boho Henna Line Art",
-    tagline: {
-      EN: "Henna draws itself, then stains the page terracotta: a modern boho henna night.",
-      DE: "Henna zeichnet sich selbst und färbt die Seite terrakotta: die moderne Boho-Henna-Nacht.",
-      TR: "Kına kendi desenini çizer, sayfayı toprak rengine boyar: modern bir boho kına gecesi.",
-    },
+    tagline: TEMPLATE_TAGLINES["terracotta-henna-kina"],
     preview: {
       hostsLine: "Defne'nin Kınası",
       monogram: "D · KINA",

@@ -45,6 +45,30 @@ export const localEventPassOps = {
     if (claimed.length > 0) writeLocalDevVault({ ...vault, orders: nextOrders });
     return claimed;
   },
+  claimByOrderId(orderId: string, userId: string): EventPassOrder | null {
+    const vault = readLocalDevVault();
+    const raw = Object.hasOwn(vault.orders, orderId) ? vault.orders[orderId] : null;
+    if (!raw) return null;
+    const o = mapLocalOrder(raw);
+    if (o.status !== "paid" || o.userId) return null;
+    const ageMs = Date.now() - Date.parse(o.createdAt);
+    if (!Number.isFinite(ageMs) || ageMs > 24 * 60 * 60 * 1000) return null;
+    const claimed = { ...o, userId };
+    writeLocalDevVault({ ...vault, orders: { ...vault.orders, [orderId]: toLocalOrderRecord(claimed) } });
+    return claimed;
+  },
+  getAdminSummary(): { paidCount: number; totalRevenueCents: number; recentOrders: EventPassOrder[] } {
+    const all = Object.values(readLocalDevVault().orders)
+      .map(mapLocalOrder)
+      .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+    const paid = all.filter((o) => o.status === "paid" || o.status === "upgraded");
+    const totalRevenueCents = paid.reduce((sum, o) => sum + o.amountCents, 0);
+    return {
+      paidCount: all.filter((o) => o.status === "paid").length,
+      totalRevenueCents,
+      recentOrders: all.slice(0, 10),
+    };
+  },
   bindOrder(orderId: string, userId: string, invitationId: string): boolean {
     const vault = readLocalDevVault();
     const raw = Object.hasOwn(vault.orders, orderId) ? vault.orders[orderId] : null;

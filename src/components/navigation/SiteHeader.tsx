@@ -15,7 +15,8 @@ export default function SiteHeader({ locale, currentPath, nav }: SiteHeaderProps
       locale={locale}
       currentPath={currentPath}
       nav={nav}
-      languageSwitcherSlot={<LanguageSwitcher currentLocale={locale} currentPath={currentPath} />}
+      languageSwitcherSlot={<LanguageSwitcher currentLocale={locale} currentPath={currentPath} variant="dropdown" />}
+      mobileLanguageSwitcherSlot={<LanguageSwitcher currentLocale={locale} currentPath={currentPath} variant="grid" />}
     />
   );
 }

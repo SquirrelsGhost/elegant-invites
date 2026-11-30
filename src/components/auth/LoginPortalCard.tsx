@@ -40,15 +40,19 @@ export default function LoginPortalCard({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [paidBanner, setPaidBanner] = useState(false);
+  const [paidEmailHint, setPaidEmailHint] = useState<string | null>(null);
+  const [paidTemplateSlug, setPaidTemplateSlug] = useState<string | null>(null);
 
   useEffect(() => {
     if (!checkoutSessionId) return;
     let active = true;
     fetch(`/api/checkout/verify?session_id=${encodeURIComponent(checkoutSessionId)}`)
       .then((r) => r.json())
-      .then((json: { success?: boolean; data?: { status?: string; accountExists?: boolean } }) => {
+      .then((json: { success?: boolean; data?: { status?: string; accountExists?: boolean; maskedEmail?: string | null; templateSlug?: string | null } }) => {
         if (!active || !json.success || json.data?.status !== "paid") return;
         setPaidBanner(true);
+        setPaidEmailHint(json.data.maskedEmail ?? null);
+        setPaidTemplateSlug(json.data.templateSlug ?? null);
         setMode(json.data.accountExists ? "login" : "register");
       })
       .catch(() => undefined);
@@ -74,11 +78,16 @@ export default function LoginPortalCard({
           powNonce: pow.powNonce,
           honeypot,
           deviceFingerprint: device.fingerprint,
+          checkoutSessionId,
         }),
       });
       const json = (await res.json()) as { success?: boolean; data?: { status?: string }; error?: string };
       if (json.success && json.data?.status === "ok") {
-        window.location.href = redirectTo;
+        const nextUrl =
+          paidTemplateSlug && redirectTo.includes("/studio") && !redirectTo.includes("template=")
+            ? `${redirectTo}${redirectTo.includes("?") ? "&" : "?"}template=${encodeURIComponent(paidTemplateSlug)}`
+            : redirectTo;
+        window.location.href = nextUrl;
         return;
       }
       if (json.data?.status === "totp_required") {
@@ -99,7 +108,10 @@ export default function LoginPortalCard({
       {paidBanner && (
         <div className="mb-6 flex items-start gap-2.5 rounded-2xl border border-[var(--accent)]/40 bg-[var(--accent)]/10 p-3.5 text-xs text-[var(--ink)]">
           <Sparkles className="mt-0.5 h-4 w-4 shrink-0 text-[var(--accent)]" />
-          <span>{copy.checkoutPaidBanner}</span>
+          <span>
+            {copy.checkoutPaidBanner}
+            {paidEmailHint ? ` (${paidEmailHint})` : ""}
+          </span>
         </div>
       )}
 

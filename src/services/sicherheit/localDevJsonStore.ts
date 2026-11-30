@@ -30,12 +30,26 @@ export interface LocalAuthTokenRecord {
   createdAt: string;
 }
 
+export interface LocalPhotoRecord {
+  id: string;
+  inviteSlug: string;
+  guestName: string;
+  caption: string | null;
+  mimeType: string;
+  sizeBytes: number;
+  width: number | null;
+  height: number | null;
+  imageBase64: string;
+  createdAt: string;
+}
+
 export interface LocalDevVaultState {
   accounts: Record<string, CustomerAccount>;
   orders: Record<string, LocalOrderRecord>;
   rsvps: Record<string, RsvpSubmission>;
   invitations: Record<string, InvitationRecord>;
   authTokens: Record<string, LocalAuthTokenRecord>;
+  photos: Record<string, LocalPhotoRecord>;
 }
 
 const STORE_KEY = Symbol.for("elegant-invites.localDevVault.state");
@@ -61,6 +75,7 @@ function createEmptyState(): LocalDevVaultState {
     rsvps: Object.create(null) as Record<string, RsvpSubmission>,
     invitations: Object.create(null) as Record<string, InvitationRecord>,
     authTokens: Object.create(null) as Record<string, LocalAuthTokenRecord>,
+    photos: Object.create(null) as Record<string, LocalPhotoRecord>,
   };
 }
 
@@ -72,6 +87,7 @@ function sanitizeState(raw: Partial<LocalDevVaultState> | null | undefined): Loc
     rsvps: sanitizeRecordMap<RsvpSubmission>(raw.rsvps),
     invitations: sanitizeRecordMap<InvitationRecord>(raw.invitations),
     authTokens: sanitizeRecordMap<LocalAuthTokenRecord>(raw.authTokens),
+    photos: sanitizeRecordMap<LocalPhotoRecord>(raw.photos),
   };
 }
 

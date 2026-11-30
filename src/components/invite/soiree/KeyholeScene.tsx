@@ -15,7 +15,7 @@ interface KeyholeSceneProps {
   actions: ReactNode;
 }
 
-const ZOOM = 46;
+const ZOOM = 20;
 const span = (p: number, from: number, to: number) => Math.min(1, Math.max(0, (p - from) / (to - from)));
 
 /** The venue behind a closed door: scrolling carries the view through the keyhole until the candlelit salon fills the screen. */
@@ -23,13 +23,14 @@ export default function KeyholeScene({ chapter, peek, venueName, venueAddress, v
   const ref = useRef<HTMLElement>(null);
   const reduced = useReducedMotion();
   const { scrollYProgress } = useScroll({ target: ref, offset: ["start start", "end end"] });
-  const doorScale = useTransform(scrollYProgress, (p) => ZOOM ** span(p, 0.06, 0.7));
-  const doorOpacity = useTransform(scrollYProgress, (p) => 1 - span(p, 0.56, 0.7));
-  const vistaScale = useTransform(scrollYProgress, (p) => 1.35 - 0.35 * span(p, 0.06, 0.8));
+  const doorScale = useTransform(scrollYProgress, (p) => ZOOM ** span(p, 0.06, 0.68));
+  const doorOpacity = useTransform(scrollYProgress, (p) => 1 - span(p, 0.48, 0.66));
+  const doorVisibility = useTransform(scrollYProgress, (p) => (p >= 0.68 ? "hidden" : "visible"));
+  const vistaScale = useTransform(scrollYProgress, (p) => 1.18 - 0.18 * span(p, 0.06, 0.8));
   const introOpacity = useTransform(scrollYProgress, (p) => 1 - span(p, 0.04, 0.18));
-  const venueOpacity = useTransform(scrollYProgress, (p) => span(p, 0.68, 0.86));
-  const venueY = useTransform(scrollYProgress, (p) => 36 * (1 - span(p, 0.68, 0.86)));
-  const venueEvents = useTransform(scrollYProgress, (p) => (p > 0.72 ? "auto" : "none"));
+  const venueOpacity = useTransform(scrollYProgress, (p) => span(p, 0.64, 0.82));
+  const venueY = useTransform(scrollYProgress, (p) => 32 * (1 - span(p, 0.64, 0.82)));
+  const venueEvents = useTransform(scrollYProgress, (p) => (p > 0.68 ? "auto" : "none"));
 
   return (
     <section ref={ref} className={`sn-keyhole${reduced ? " sn-keyhole-still" : ""}`}>
@@ -39,7 +40,7 @@ export default function KeyholeScene({ chapter, peek, venueName, venueAddress, v
         </motion.div>
 
         {!reduced && (
-          <motion.div className="sn-door-wrap" style={{ scale: doorScale, opacity: doorOpacity }}>
+          <motion.div className="sn-door-wrap" style={{ scale: doorScale, opacity: doorOpacity, visibility: doorVisibility }}>
             <KeyholeDoor />
           </motion.div>
         )}
