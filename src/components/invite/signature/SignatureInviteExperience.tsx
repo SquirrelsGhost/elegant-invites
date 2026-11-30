@@ -24,6 +24,7 @@ import HayalPerdesiExperience from "@/components/invite/perde/HayalPerdesiExperi
 import AlhambraSapphireExperience from "@/components/invite/alhambra/AlhambraSapphireExperience";
 import PeonyAquarelleExperience from "@/components/invite/peony/PeonyAquarelleExperience";
 import OpalineAuraExperience from "@/components/invite/opaline/OpalineAuraExperience";
+import InviteLegalStrip from "@/components/legal/InviteLegalStrip";
 import { LOCALE_META, type Locale } from "@/lib/localeCatalog";
 import { TRANSLATIONS } from "@/translations/Translations";
 import type { InviteExperienceData } from "@/types/invite.types";
@@ -89,13 +90,14 @@ export default function SignatureInviteExperience({ data, previewMode = false }:
             ) : null
           }
         />
-        <div style={{ backgroundColor: data.palette.surface }}>
+        <div style={{ backgroundColor: data.palette.surface, color: data.palette.ink }}>
           <InviteUpsellModules data={data} locale={guestLocale} />
           {data.photoLimit !== 0 && !previewMode && (
-            <div className="pb-16 pt-4">
+            <div className="pb-10 pt-4">
               <PhotoWallLinkBanner slug={data.slug} locale={guestLocale} palette={data.palette} />
             </div>
           )}
+          <InviteLegalStrip locale={guestLocale} className="pb-8 pt-4" />
         </div>
       </div>
     </VipGuestProvider>

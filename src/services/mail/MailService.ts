@@ -187,7 +187,7 @@ export class MailService {
     return MailService.send({
       to: params.to,
       subject: `Turn ${params.hostsLine} photos & wishes into a Memory Book PDF`,
-      text: `Congratulations! Preserve your ${params.hostsLine} (/i/${params.slug}) photo wall for 5 years and export a Memory Book PDF in Studio: ${params.studioUrl}`,
+      text: `Congratulations! Preserve your ${params.hostsLine} (/i/${params.slug}) photo wall for 5 years and export a Memory Book PDF in Studio: ${params.studioUrl}\n\nOpt out of post-event reminders anytime: mailto:contact@pycie.com?subject=Unsubscribe%20Post-Event%20Reminders`,
       html: buildPostEventUpsellHtml(params.hostsLine, params.studioUrl),
     });
   }

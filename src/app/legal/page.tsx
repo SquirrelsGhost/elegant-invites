@@ -22,7 +22,13 @@ export default async function LegalPage() {
     <>
       <SiteHeader locale={locale} currentPath="/legal" nav={t.Nav} />
       <main className="flex-1 px-5 py-16">
-        <LegalDocumentCard title={t.Footer.legal} paragraphs={docs.legal} />
+        <LegalDocumentCard
+          title={docs.legal.title}
+          updatedLabel={docs.legal.updatedLabel}
+          sections={docs.legal.sections}
+          locale={locale}
+          activePath="/legal"
+        />
       </main>
       <SiteFooter locale={locale} copy={t.Footer} />
     </>

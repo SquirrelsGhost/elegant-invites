@@ -10,6 +10,7 @@ import SpotlightCard from "@/components/motion/SpotlightCard";
 import { buildLocalizedPath, type Locale } from "@/lib/seoLocales";
 import { collectDeviceTelemetry } from "@/lib/sicherheit/deviceFingerprintClient";
 import { loeseLoginPoW } from "@/lib/sicherheit/loginPowClient";
+import { getLegalUiCopy } from "@/translations/legalDocsCopy";
 import type { ITranslation } from "@/translations/ITranslation";
 
 interface LoginPortalCardProps {
@@ -42,6 +43,7 @@ export default function LoginPortalCard({
   const [paidBanner, setPaidBanner] = useState(false);
   const [paidEmailHint, setPaidEmailHint] = useState<string | null>(null);
   const [paidTemplateSlug, setPaidTemplateSlug] = useState<string | null>(null);
+  const legalUi = getLegalUiCopy(locale);
 
   useEffect(() => {
     if (!checkoutSessionId) return;
@@ -184,6 +186,20 @@ export default function LoginPortalCard({
         </AnimatePresence>
 
         {error && <p className="text-xs font-medium text-red-600 dark:text-red-400">{error}</p>}
+
+        {mode === "register" && (
+          <p className="text-[11px] leading-relaxed text-[var(--ink-muted)]">
+            {legalUi.registerLegalPrefix}{" "}
+            <Link href={buildLocalizedPath("/terms", locale)} target="_blank" className="underline hover:text-[var(--ink)]">
+              {legalUi.checkoutTermsLabel}
+            </Link>{" "}
+            &amp;{" "}
+            <Link href={buildLocalizedPath("/privacy", locale)} target="_blank" className="underline hover:text-[var(--ink)]">
+              {legalUi.checkoutPrivacyLabel}
+            </Link>
+            . {legalUi.registerLegalOptOut}
+          </p>
+        )}
 
         <MagneticPillLink type="submit" disabled={busy} variant="primary" className="w-full justify-between">
           <span className="inline-flex items-center gap-2">

@@ -22,7 +22,13 @@ export default async function PrivacyPage() {
     <>
       <SiteHeader locale={locale} currentPath="/privacy" nav={t.Nav} />
       <main className="flex-1 px-5 py-16">
-        <LegalDocumentCard title={t.Footer.privacy} paragraphs={docs.privacy} />
+        <LegalDocumentCard
+          title={docs.privacy.title}
+          updatedLabel={docs.privacy.updatedLabel}
+          sections={docs.privacy.sections}
+          locale={locale}
+          activePath="/privacy"
+        />
       </main>
       <SiteFooter locale={locale} copy={t.Footer} />
     </>

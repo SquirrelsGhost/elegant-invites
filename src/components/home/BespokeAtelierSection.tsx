@@ -1,31 +1,41 @@
-// Needs Stripe Checkout redirect and quote-scroll action for bespoke services
+// Needs Stripe Checkout redirect, mandatory checkout consent, and quote-scroll action for bespoke services
 "use client";
 
 import { useState } from "react";
 import { Check, Crown } from "lucide-react";
 import SectionHeading from "@/components/home/SectionHeading";
+import CheckoutConsentNotice from "@/components/legal/CheckoutConsentNotice";
 import SpotlightCard from "@/components/motion/SpotlightCard";
+import type { Locale } from "@/lib/localeCatalog";
 import { BESPOKE_PACKAGES } from "@/lib/upsellCatalog";
+import { getLegalUiCopy } from "@/translations/legalDocsCopy";
 import type { UpsellCopy } from "@/translations/upsellCopy";
 import type { BespokePackageId } from "@/types/upsell.types";
 
 interface BespokeAtelierSectionProps {
   copy: UpsellCopy["bespoke"];
+  locale: Locale;
   onRequestQuote: (packageId: BespokePackageId) => void;
 }
 
-export default function BespokeAtelierSection({ copy, onRequestQuote }: BespokeAtelierSectionProps) {
+export default function BespokeAtelierSection({ copy, locale, onRequestQuote }: BespokeAtelierSectionProps) {
   const [busyId, setBusyId] = useState<string | null>(null);
+  const [waiveWithdrawal, setWaiveWithdrawal] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const ui = getLegalUiCopy(locale);
 
   async function handleInstantCheckout(pkgId: string) {
+    if (!waiveWithdrawal) {
+      setError(ui.checkoutConsentError);
+      return;
+    }
     setBusyId(pkgId);
     setError(null);
     try {
       const res = await fetch("/api/checkout", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ checkoutMode: "bespoke_package", bespokePackageId: pkgId }),
+        body: JSON.stringify({ checkoutMode: "bespoke_package", bespokePackageId: pkgId, waiveWithdrawal: true }),
       });
       const json = (await res.json()) as { success?: boolean; data?: { url?: string }; error?: string };
       if (json.success && json.data?.url) {
@@ -105,7 +115,17 @@ export default function BespokeAtelierSection({ copy, onRequestQuote }: BespokeA
         })}
       </div>
 
-      {error && <p className="mt-4 text-center text-xs text-amber-600 dark:text-amber-400">{error}</p>}
+      <div className="mt-8">
+        <CheckoutConsentNotice
+          locale={locale}
+          checked={waiveWithdrawal}
+          onChange={(checked) => {
+            setWaiveWithdrawal(checked);
+            if (checked) setError(null);
+          }}
+          error={error}
+        />
+      </div>
     </section>
   );
 }

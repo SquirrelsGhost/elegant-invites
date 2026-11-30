@@ -70,6 +70,13 @@ export async function createInviteCheckoutSession(params: {
   form.set("locale", LOCALE_META[params.locale].stripeLocale);
   form.set("metadata[project]", "elegant-invites");
   form.set("metadata[checkout_mode]", mode);
+  form.set("metadata[waive_withdrawal]", "true");
+  form.set(
+    "custom_text[submit][message]",
+    params.locale === "DE"
+      ? "Endpreis in EUR (0,00 € Versand). Digitale Freischaltung erfolgt sofort nach Zahlung gemäß bestätigtem Widerrufsverzicht (§ 356 Abs. 5 BGB)."
+      : "Final price in EUR (€0.00 shipping). Digital Studio access activates immediately upon payment as confirmed (§ 356(5) BGB).",
+  );
   if (params.templateSlug) form.set("metadata[templateSlug]", params.templateSlug);
   if (params.invitationId) form.set("metadata[invitationId]", params.invitationId);
   if (params.userId) form.set("metadata[user_id]", params.userId);

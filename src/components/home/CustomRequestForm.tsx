@@ -2,13 +2,17 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
+import Link from "next/link";
 import { CheckCircle2, Sparkles } from "lucide-react";
 import SpotlightCard from "@/components/motion/SpotlightCard";
+import { buildLocalizedPath, type Locale } from "@/lib/seoLocales";
+import { getLegalUiCopy } from "@/translations/legalDocsCopy";
 import type { UpsellCopy } from "@/translations/upsellCopy";
 import type { BespokePackageId } from "@/types/upsell.types";
 
 interface CustomRequestFormProps {
   copy: UpsellCopy["requestForm"];
+  locale?: Locale;
   packageId: BespokePackageId;
   onPackageChange: (id: BespokePackageId) => void;
 }
@@ -25,7 +29,8 @@ const PACKAGE_OPTIONS: readonly BespokePackageId[] = [
   "partner-agency",
 ];
 
-export default function CustomRequestForm({ copy, packageId, onPackageChange }: CustomRequestFormProps) {
+export default function CustomRequestForm({ copy, locale = "EN", packageId, onPackageChange }: CustomRequestFormProps) {
+  const legalUi = getLegalUiCopy(locale);
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [phone, setPhone] = useState("");
@@ -152,6 +157,13 @@ export default function CustomRequestForm({ copy, packageId, onPackageChange }: 
               <textarea rows={3} maxLength={1500} value={details} onChange={(e) => setDetails(e.target.value)} placeholder={copy.detailsPlaceholder} className={INPUT_CLS} />
             </div>
             {error && <p className="text-center text-xs font-medium text-amber-600">{error}</p>}
+            <p className="text-center text-[11px] text-[var(--ink-muted)]">
+              {legalUi.requestPrivacyNotice}{" "}
+              <Link href={buildLocalizedPath("/privacy", locale)} target="_blank" className="underline hover:text-[var(--ink)]">
+                {legalUi.checkoutPrivacyLabel}
+              </Link>
+              .
+            </p>
             <button
               type="submit"
               disabled={submitting}

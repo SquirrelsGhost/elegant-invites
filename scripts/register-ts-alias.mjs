@@ -27,9 +27,9 @@ function resolveCandidate(basePath) {
 
 registerHooks({
   resolve(specifier, context, nextResolve) {
-    if (specifier === "next/server") {
-      const nextServer = resolveCandidate(path.join(projectRoot, "node_modules", "next", "server"));
-      if (nextServer) return { url: nextServer, shortCircuit: true };
+    if (specifier === "next/server" || specifier === "next/headers") {
+      const nextSub = resolveCandidate(path.join(projectRoot, "node_modules", specifier));
+      if (nextSub) return { url: nextSub, shortCircuit: true };
     }
     if (specifier.startsWith("@/")) {
       const target = resolveCandidate(path.join(srcRoot, specifier.slice(2)));

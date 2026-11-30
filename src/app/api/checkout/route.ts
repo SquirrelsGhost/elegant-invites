@@ -19,6 +19,10 @@ export async function POST(req: NextRequest): Promise<Response> {
     const body = await readBoundedJsonObject(req, 4096);
     if (!body) return err("Invalid checkout request.", 400);
 
+    if (body.waiveWithdrawal !== true) {
+      return err("Please confirm the Terms and immediate digital delivery notice before checkout.", 400);
+    }
+
     const rawMode = typeof body.checkoutMode === "string" ? body.checkoutMode.trim() : "pass";
     const checkoutMode: CheckoutMode = VALID_MODES.has(rawMode as CheckoutMode) ? (rawMode as CheckoutMode) : "pass";
     const addons = normalizeAddonIds(body.addons);

@@ -13969,3 +13969,123 @@ body {
     transform: perspective(600px) rotateX(64deg) rotateZ(360deg);
   }
 }
+
+/* ── Pycie footer signature motion (PycieSignature) ────────────────────── */
+@keyframes pycie-sig-twinkle {
+  0%,
+  100% {
+    opacity: 0.82;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.16);
+  }
+}
+
+.pycie-sig-beam {
+  position: absolute;
+  inset: 0;
+  padding: 1px;
+  border-radius: inherit;
+  pointer-events: none;
+  opacity: 0.45;
+  background: conic-gradient(
+    from var(--hx-angle),
+    transparent 0deg 220deg,
+    var(--accent) 295deg,
+    var(--hx-foil-hi) 338deg,
+    transparent 360deg
+  );
+  -webkit-mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  animation: hx-beam-turn 6s linear infinite;
+  transition: opacity 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.pycie-sig:hover .pycie-sig-beam,
+.pycie-sig:focus-visible .pycie-sig-beam {
+  opacity: 1;
+}
+
+.pycie-sig-foil {
+  animation: hx-foil-pan 7.5s ease-in-out infinite;
+}
+
+.pycie-sig-sheen {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  background: linear-gradient(
+    105deg,
+    transparent 0%,
+    rgba(255, 246, 224, 0.32) 50%,
+    transparent 100%
+  );
+  transform: translateX(-145%) skewX(-20deg);
+  transition: transform 0.85s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.pycie-sig:hover .pycie-sig-sheen,
+.pycie-sig:focus-visible .pycie-sig-sheen {
+  transform: translateX(145%) skewX(-20deg);
+}
+
+.pycie-sig-star-turn {
+  transform-box: fill-box;
+  transform-origin: center;
+  transition: transform 0.85s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.pycie-sig:hover .pycie-sig-star-turn,
+.pycie-sig:focus-visible .pycie-sig-star-turn {
+  transform: rotate(180deg) scale(1.15);
+}
+
+.pycie-sig-star {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: pycie-sig-twinkle 4.8s ease-in-out infinite;
+}
+
+.pycie-sig-arrow-primary,
+.pycie-sig-arrow-clone {
+  transition: transform 0.42s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.pycie-sig-arrow-clone {
+  transform: translate(-120%, 120%);
+}
+
+.pycie-sig:hover .pycie-sig-arrow-primary,
+.pycie-sig:focus-visible .pycie-sig-arrow-primary {
+  transform: translate(120%, -120%);
+}
+
+.pycie-sig:hover .pycie-sig-arrow-clone,
+.pycie-sig:focus-visible .pycie-sig-arrow-clone {
+  transform: translate(0, 0);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pycie-sig-beam,
+  .pycie-sig-foil,
+  .pycie-sig-star {
+    animation: none;
+  }
+
+  .pycie-sig-sheen {
+    display: none;
+  }
+
+  .pycie-sig-beam,
+  .pycie-sig-star-turn,
+  .pycie-sig-arrow-primary,
+  .pycie-sig-arrow-clone {
+    transition: none;
+  }
+}

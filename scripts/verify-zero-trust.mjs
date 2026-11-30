@@ -56,6 +56,8 @@ const { cleanInvitationExtras } = await import("../src/lib/inviteExtrasValidatio
 const { recordToExperienceData } = await import("../src/lib/inviteUtils.ts");
 const { CustomRequestStore } = await import("../src/services/upsells/CustomRequestStore.ts");
 const { getUpsellCopy } = await import("../src/translations/upsellCopy.ts");
+const { getLegalDocsCopy, getLegalUiCopy } = await import("../src/translations/legalDocsCopy.ts");
+const { POST: checkoutPost } = await import("../src/app/api/checkout/route.ts");
 
 function solveTestPow(ts = Date.now()) {
   for (let nonce = 0; nonce < 500_000; nonce++) {
@@ -874,5 +876,35 @@ describe("Elegant Invites — Pycie Zero-Trust & Multi-Tenant Billing Suite", ()
     }
 
     delete process.env.STRIPE_SECRET_KEY;
+  });
+
+  it("14. Legal compliance: /withdrawal policy, 12-locale PYCIE Studio docs, zero personal names, and checkout consent enforcement", async () => {
+    assert.equal(findPolicy("GET", "/withdrawal")?.access, "public");
+    const withdrawalDe = await proxy(new NextRequest("https://elegant-invites.com/de/withdrawal"));
+    assert.equal(withdrawalDe.status, 200);
+
+    for (const loc of ALL_LOCALES) {
+      const docs = getLegalDocsCopy(loc);
+      const ui = getLegalUiCopy(loc);
+      assert.ok(ui.checkoutConsentError.length > 0 && ui.withdrawalLinkLabel.length > 0);
+      for (const docKey of ["legal", "privacy", "terms", "withdrawal"]) {
+        const doc = docs[docKey];
+        assert.ok(doc.title.length > 0 && doc.sections.length > 0, `Missing ${docKey} sections for ${loc}`);
+        const serialized = JSON.stringify(doc);
+        assert.equal(serialized.includes("Emre Ak"), false, `Personal name found in ${docKey} (${loc})`);
+        assert.equal(serialized.includes("PYCIE Studio"), true, `Missing PYCIE Studio in ${docKey} (${loc})`);
+      }
+    }
+
+    const noConsentRes = await checkoutPost(
+      new NextRequest("https://elegant-invites.com/api/checkout", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", origin: "https://elegant-invites.com" },
+        body: JSON.stringify({ checkoutMode: "pass", tierId: "essential" }),
+      }),
+    );
+    assert.equal(noConsentRes.status, 400);
+    const noConsentJson = await noConsentRes.json();
+    assert.equal(noConsentJson.success, false);
   });
 });

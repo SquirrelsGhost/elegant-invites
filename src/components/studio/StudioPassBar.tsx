@@ -1,16 +1,19 @@
-// Needs client fetch to initiate Stripe checkout with optional add-ons & save-draft-before-checkout flow
+// Needs client state to open the CheckoutUpsellModal for new passes & handle tier upgrades
 "use client";
 
 import { useState } from "react";
-import { Check, Crown, Sparkles } from "lucide-react";
+import { Crown, Sparkles } from "lucide-react";
+import CheckoutUpsellModal from "@/components/home/CheckoutUpsellModal";
+import CheckoutConsentNotice from "@/components/legal/CheckoutConsentNotice";
 import { PRICING_TIERS } from "@/lib/constants";
-import { computeAddonsTotalEur, getAddonById } from "@/lib/upsellCatalog";
-import { EN_UPSELL_COPY } from "@/translations/upsellCopy";
+import type { Locale } from "@/lib/localeCatalog";
+import { getLegalUiCopy } from "@/translations/legalDocsCopy";
+import { getUpsellCopy } from "@/translations/upsellCopy";
 import type { EventPassOrder } from "@/types/billing.types";
-import type { PricingTierId } from "@/types/invite.types";
-import type { AddonId } from "@/types/upsell.types";
+import type { PricingTier, PricingTierId } from "@/types/invite.types";
 
 interface StudioPassBarProps {
+  locale?: Locale;
   activePassTier: PricingTierId | null;
   availablePasses: readonly EventPassOrder[];
   isAdminOrDev: boolean;
@@ -22,7 +25,6 @@ interface StudioPassBarProps {
   onSaveBeforeCheckout: () => Promise<string | null>;
 }
 
-const STUDIO_BUMP_IDS: readonly AddonId[] = ["multi-event", "whatsapp-video", "print-suite", "seating-vip", "done-for-you"];
 const UPGRADE_OPTIONS: Record<PricingTierId, readonly { target: PricingTierId; label: string; delta: number }[]> = {
   essential: [
     { target: "signature", label: "Signature", delta: 20 },
@@ -33,6 +35,7 @@ const UPGRADE_OPTIONS: Record<PricingTierId, readonly { target: PricingTierId; l
 };
 
 export default function StudioPassBar({
+  locale = "EN",
   activePassTier,
   availablePasses,
   isAdminOrDev,
@@ -44,33 +47,29 @@ export default function StudioPassBar({
   onSaveBeforeCheckout,
 }: StudioPassBarProps) {
   const [selectedTier, setSelectedTier] = useState<PricingTierId>("signature");
-  const [selectedAddons, setSelectedAddons] = useState<AddonId[]>([]);
+  const [modalTier, setModalTier] = useState<PricingTier | null>(null);
+  const [waiveWithdrawal, setWaiveWithdrawal] = useState(false);
   const [busyTier, setBusyTier] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const ui = getLegalUiCopy(locale);
 
-  function toggleAddon(id: AddonId) {
-    setSelectedAddons((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]));
-  }
-
-  async function startCheckout(tierId: PricingTierId, includeAddons = false) {
+  async function startUpgradeCheckout(tierId: PricingTierId) {
+    if (!waiveWithdrawal) {
+      setError(ui.checkoutConsentError);
+      return;
+    }
     setBusyTier(tierId);
     setError(null);
     try {
       const resolvedId = invitationId ?? (await onSaveBeforeCheckout());
       if (!resolvedId) {
-        setError("Please fill in Hosts & Title before unlocking a pass.");
+        setError("Please fill in Hosts & Title before upgrading.");
         return;
       }
       const res = await fetch("/api/checkout", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          checkoutMode: "pass",
-          tierId,
-          templateSlug,
-          invitationId: resolvedId,
-          ...(includeAddons && selectedAddons.length > 0 ? { addons: selectedAddons } : {}),
-        }),
+        body: JSON.stringify({ checkoutMode: "pass", tierId, templateSlug, invitationId: resolvedId, waiveWithdrawal: true }),
       });
       const json = (await res.json()) as { success?: boolean; data?: { url?: string }; error?: string };
       if (json.success && json.data?.url) {
@@ -101,7 +100,7 @@ export default function StudioPassBar({
                   key={up.target}
                   type="button"
                   disabled={busyTier !== null}
-                  onClick={() => void startCheckout(up.target)}
+                  onClick={() => void startUpgradeCheckout(up.target)}
                   className="cursor-pointer rounded-full border border-[var(--accent)]/50 bg-[var(--surface)] px-3 py-1 font-semibold text-[var(--ink)] transition-colors hover:border-[var(--accent)]"
                 >
                   {busyTier === up.target ? "…" : `Upgrade to ${up.label} (+€${up.delta})`}
@@ -110,7 +109,18 @@ export default function StudioPassBar({
             </div>
           )}
         </div>
-        {error && <p className="text-red-600 dark:text-red-400">{error}</p>}
+        {upgrades.length > 0 && (
+          <CheckoutConsentNotice
+            locale={locale}
+            compact
+            checked={waiveWithdrawal}
+            onChange={(checked) => {
+              setWaiveWithdrawal(checked);
+              if (checked) setError(null);
+            }}
+            error={error}
+          />
+        )}
       </div>
     );
   }
@@ -136,65 +146,57 @@ export default function StudioPassBar({
     );
   }
 
-  const tierObj = PRICING_TIERS.find((t) => t.id === selectedTier);
-  const totalEur = (tierObj?.priceEur ?? 49) + computeAddonsTotalEur(selectedAddons);
+  const tierObj = PRICING_TIERS.find((t) => t.id === selectedTier) ?? PRICING_TIERS[1];
 
   return (
-    <div className="space-y-3 rounded-2xl border border-[var(--border)] bg-[var(--surface-muted)]/60 p-4 text-xs">
-      <div className="grid grid-cols-3 gap-2">
-        {PRICING_TIERS.map((tier) => {
-          const active = selectedTier === tier.id;
-          return (
-            <button
-              key={tier.id}
-              type="button"
-              onClick={() => setSelectedTier(tier.id)}
-              className={`cursor-pointer rounded-xl border px-3 py-2 text-left transition-colors ${
-                active ? "border-[var(--accent)] bg-[var(--surface)] text-[var(--ink)]" : "border-[var(--border)] text-[var(--ink-muted)]"
-              }`}
-            >
-              <div className="font-semibold">{tier.name}</div>
-              <div className="mt-0.5 text-[11px] font-bold text-[var(--accent)]">€{tier.priceEur}</div>
-            </button>
-          );
-        })}
+    <>
+      <div className="space-y-3 rounded-2xl border border-[var(--border)] bg-[var(--surface-muted)]/60 p-4 text-xs">
+        <div className="grid grid-cols-3 gap-2">
+          {PRICING_TIERS.map((tier) => {
+            const active = selectedTier === tier.id;
+            return (
+              <button
+                key={tier.id}
+                type="button"
+                onClick={() => setSelectedTier(tier.id)}
+                className={`cursor-pointer rounded-xl border px-3 py-2 text-left transition-colors ${
+                  active ? "border-[var(--accent)] bg-[var(--surface)] text-[var(--ink)]" : "border-[var(--border)] text-[var(--ink-muted)]"
+                }`}
+              >
+                <div className="font-semibold">{tier.name}</div>
+                <div className="mt-0.5 text-[11px] font-bold text-[var(--accent)]">€{tier.priceEur}</div>
+              </button>
+            );
+          })}
+        </div>
+
+        <button
+          type="button"
+          disabled={saving}
+          onClick={() => setModalTier(tierObj)}
+          className="w-full cursor-pointer rounded-full bg-[var(--accent)] px-5 py-2.5 font-semibold uppercase tracking-wider text-[var(--accent-ink)] transition-opacity hover:opacity-92"
+        >
+          Unlock {tierObj.name} Pass (€{tierObj.priceEur}) & Publish
+        </button>
+        {selectedTier === "essential" && hasSecondaryLocale && (
+          <p className="text-[11px] text-amber-600 dark:text-amber-400">
+            Note: Essential is single-language; choosing Signature or Royal keeps your bilingual guest switcher.
+          </p>
+        )}
       </div>
 
-      <div className="flex flex-wrap gap-1.5">
-        {STUDIO_BUMP_IDS.map((id) => {
-          const def = getAddonById(id);
-          const active = selectedAddons.includes(id);
-          if (!def) return null;
-          return (
-            <button
-              key={id}
-              type="button"
-              onClick={() => toggleAddon(id)}
-              className={`inline-flex cursor-pointer items-center gap-1 rounded-full border px-2.5 py-1 text-[11px] font-semibold transition-colors ${
-                active ? "border-[var(--accent)] bg-[var(--accent)]/12 text-[var(--ink)]" : "border-[var(--border)] text-[var(--ink-muted)]"
-              }`}
-            >
-              {active && <Check className="h-3 w-3 text-[var(--accent)]" />}
-              <span>{EN_UPSELL_COPY.addons[id].name} (+€{def.priceEur})</span>
-            </button>
-          );
-        })}
-      </div>
-
-      <button
-        type="button"
-        disabled={busyTier !== null || saving}
-        onClick={() => void startCheckout(selectedTier, true)}
-        className="w-full cursor-pointer rounded-full bg-[var(--accent)] px-5 py-2.5 font-semibold uppercase tracking-wider text-[var(--accent-ink)] transition-opacity hover:opacity-92"
-      >
-        {busyTier ? "Redirecting to Stripe…" : `Unlock ${tierObj?.name} Pass (€${totalEur}) & Publish`}
-      </button>
-      {selectedTier === "essential" && hasSecondaryLocale && (
-        <p className="text-[11px] text-amber-600 dark:text-amber-400">
-          Note: Essential is single-language; choosing Signature or Royal keeps your bilingual guest switcher.
-        </p>
+      {modalTier && (
+        <CheckoutUpsellModal
+          tier={modalTier}
+          locale={locale}
+          upsellCopy={getUpsellCopy(locale)}
+          ctaLabel={`Unlock ${modalTier.name} Pass`}
+          templateSlug={templateSlug}
+          invitationId={invitationId ?? undefined}
+          onResolveInvitationId={onSaveBeforeCheckout}
+          onClose={() => setModalTier(null)}
+        />
       )}
-      {error && <p className="text-center text-amber-600 dark:text-amber-400">{error}</p>}
-    </div>
+    </>
   );
 }

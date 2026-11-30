@@ -34,6 +34,7 @@ const EXACT_PAGE_POLICIES: Record<string, RoutePolicy> = {
   "/legal": PUBLIC_PAGE,
   "/privacy": PUBLIC_PAGE,
   "/terms": PUBLIC_PAGE,
+  "/withdrawal": PUBLIC_PAGE,
   "/robots.txt": PUBLIC_PAGE,
   "/sitemap.xml": PUBLIC_PAGE,
   "/llms.txt": PUBLIC_PAGE,

@@ -52,7 +52,7 @@ export default async function TemplateDetailPage(props: PageProps<"/templates/[s
       <SiteHeader locale={locale} currentPath={`/templates/${tpl.slug}`} nav={t.Nav} />
       <main className="flex-1">
         <TemplateDetailShowcase template={tpl} locale={locale} showcaseCopy={t.Showcase} />
-        <PricingSection copy={t.Pricing} templateSlug={tpl.slug} />
+        <PricingSection copy={t.Pricing} locale={locale} templateSlug={tpl.slug} />
       </main>
       <SiteFooter locale={locale} copy={t.Footer} />
     </>

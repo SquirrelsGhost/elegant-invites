@@ -6,6 +6,7 @@ import Link from "next/link";
 import { ArrowLeft, Images, Sparkles } from "lucide-react";
 import PhotoWallGallery from "@/components/invite/PhotoWallGallery";
 import PhotoWallUploadCard from "@/components/invite/PhotoWallUploadCard";
+import InviteLegalStrip from "@/components/legal/InviteLegalStrip";
 import { LOCALE_META, type Locale } from "@/lib/localeCatalog";
 import { buildLocalizedPath } from "@/lib/seoLocales";
 import type { PhotoWallCopy } from "@/translations/photoWallCopy";
@@ -79,6 +80,7 @@ export default function PhotoWallExperience({
         ) : (
           <PhotoWallUploadCard
             slug={slug}
+            locale={locale}
             palette={palette}
             copy={copy}
             onUploaded={(photo) => setPhotos((prev) => [photo, ...prev])}
@@ -86,6 +88,8 @@ export default function PhotoWallExperience({
         )}
 
         <PhotoWallGallery photos={photos} copy={copy} />
+
+        <InviteLegalStrip locale={locale} className="pt-4" />
       </div>
     </div>
   );

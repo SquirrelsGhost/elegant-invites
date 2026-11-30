@@ -3,6 +3,7 @@ import type { PricingTier, PricingTierId } from "@/types/invite.types";
 export const BRAND_NAME = "Elegant Invites";
 export const BRAND_TAGLINE = "Bespoke Digital Invitations, Live RSVP & Guest Photo Wall";
 export const SUPPORT_EMAIL = "contact@pycie.com";
+export const PYCIE_URL = "https://pycie.com";
 export const SITE_ORIGIN = (process.env.NEXT_PUBLIC_SITE_URL?.trim() || "https://elegant-invites.com").replace(/\/$/, "");
 
 export const PUBLIC_SITEMAP_PATHS = [
@@ -12,6 +13,7 @@ export const PUBLIC_SITEMAP_PATHS = [
   "/legal",
   "/privacy",
   "/terms",
+  "/withdrawal",
 ] as const;
 
 export const TEMPLATE_SLUGS = [

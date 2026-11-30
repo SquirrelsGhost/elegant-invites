@@ -5,14 +5,16 @@ import { useState } from "react";
 import BespokeAtelierSection from "@/components/home/BespokeAtelierSection";
 import CustomRequestForm from "@/components/home/CustomRequestForm";
 import PartnerPackagesSection from "@/components/home/PartnerPackagesSection";
+import type { Locale } from "@/lib/localeCatalog";
 import type { UpsellCopy } from "@/translations/upsellCopy";
 import type { BespokePackageId } from "@/types/upsell.types";
 
 interface PricingUpsellSuiteProps {
   copy: UpsellCopy;
+  locale: Locale;
 }
 
-export default function PricingUpsellSuite({ copy }: PricingUpsellSuiteProps) {
+export default function PricingUpsellSuite({ copy, locale }: PricingUpsellSuiteProps) {
   const [selectedPkg, setSelectedPkg] = useState<BespokePackageId>("bespoke-design");
 
   function selectAndScroll(pkgId: BespokePackageId) {
@@ -23,9 +25,9 @@ export default function PricingUpsellSuite({ copy }: PricingUpsellSuiteProps) {
 
   return (
     <>
-      <BespokeAtelierSection copy={copy.bespoke} onRequestQuote={selectAndScroll} />
-      <PartnerPackagesSection copy={copy.partner} onRequestPartner={selectAndScroll} />
-      <CustomRequestForm copy={copy.requestForm} packageId={selectedPkg} onPackageChange={setSelectedPkg} />
+      <BespokeAtelierSection copy={copy.bespoke} locale={locale} onRequestQuote={selectAndScroll} />
+      <PartnerPackagesSection copy={copy.partner} locale={locale} onRequestPartner={selectAndScroll} />
+      <CustomRequestForm copy={copy.requestForm} locale={locale} packageId={selectedPkg} onPackageChange={setSelectedPkg} />
     </>
   );
 }

@@ -87,6 +87,7 @@ export default function StudioEditorForm(props: StudioEditorFormProps) {
       {step === 3 && (
         <StudioPublishStep
           draft={draft}
+          locale={locale}
           activePassTier={props.activePassTier}
           availablePasses={props.availablePasses}
           isAdminOrDev={props.isAdminOrDev}

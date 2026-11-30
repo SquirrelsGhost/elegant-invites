@@ -1,30 +1,46 @@
-// Needs client file input, canvas compression, and multipart upload state for guest photos
+// Needs client file input, image rights confirmation, canvas compression, and multipart upload state
 "use client";
 
 import { useState, type FormEvent } from "react";
+import Link from "next/link";
 import { Camera, UploadCloud } from "lucide-react";
 import { compressImageForUpload } from "@/lib/clientImageCompress";
+import { buildLocalizedPath, type Locale } from "@/lib/seoLocales";
+import { getLegalUiCopy } from "@/translations/legalDocsCopy";
 import type { PhotoWallCopy } from "@/translations/photoWallCopy";
 import type { GuestPhotoMeta, InvitationPalette } from "@/types/invite.types";
 
 interface PhotoWallUploadCardProps {
   slug: string;
+  locale?: Locale;
   palette: InvitationPalette;
   copy: PhotoWallCopy;
   onUploaded: (photo: GuestPhotoMeta) => void;
 }
 
-export default function PhotoWallUploadCard({ slug, palette, copy, onUploaded }: PhotoWallUploadCardProps) {
+export default function PhotoWallUploadCard({
+  slug,
+  locale = "EN",
+  palette,
+  copy,
+  onUploaded,
+}: PhotoWallUploadCardProps) {
   const [guestName, setGuestName] = useState("");
   const [caption, setCaption] = useState("");
   const [file, setFile] = useState<File | null>(null);
+  const [rightsConfirmed, setRightsConfirmed] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const legalUi = getLegalUiCopy(locale);
 
   async function handleSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     if (!file) {
       setError(copy.choosePhotoLabel);
+      return;
+    }
+    if (!rightsConfirmed) {
+      setError(legalUi.photoRightsError);
       return;
     }
     setUploading(true);
@@ -100,6 +116,26 @@ export default function PhotoWallUploadCard({ slug, palette, copy, onUploaded }:
           onChange={(e) => setFile(e.target.files?.[0] ?? null)}
         />
       </label>
+
+      <label className="mt-3 flex cursor-pointer items-start gap-2 text-[11px] leading-relaxed opacity-85">
+        <input
+          type="checkbox"
+          checked={rightsConfirmed}
+          onChange={(e) => {
+            setRightsConfirmed(e.target.checked);
+            if (e.target.checked) setError(null);
+          }}
+          className="mt-0.5 h-3.5 w-3.5 shrink-0 cursor-pointer"
+        />
+        <span>
+          {legalUi.photoRightsConfirm}{" "}
+          <Link href={buildLocalizedPath("/privacy", locale)} target="_blank" className="underline">
+            {legalUi.checkoutPrivacyLabel}
+          </Link>{" "}
+          · {legalUi.photoPrivacyHint}
+        </span>
+      </label>
+
       {error && <p className="mt-2 text-xs font-medium text-amber-600">{error}</p>}
       <button
         type="submit"

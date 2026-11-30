@@ -14,6 +14,7 @@ import PhotoWallLinkBanner from "@/components/invite/PhotoWallLinkBanner";
 import TemplateOrnamentSvg from "@/components/invite/TemplateOrnamentSvg";
 import VipGuestBanner from "@/components/invite/VipGuestBanner";
 import VipGuestProvider from "@/components/invite/VipGuestContext";
+import InviteLegalStrip from "@/components/legal/InviteLegalStrip";
 import { LOCALE_META, type Locale } from "@/lib/localeCatalog";
 import { TRANSLATIONS } from "@/translations/Translations";
 import type { InviteExperienceData } from "@/types/invite.types";
@@ -188,7 +189,7 @@ export default function LuxuryInviteExperience({
 
           <EventTimelineSection title={activeCopy.scheduleTitle} schedule={data.schedule} palette={p} />
 
-          <InviteRsvpForm inviteSlug={data.slug} palette={p} copy={activeCopy} disabledDemo={previewMode} />
+          <InviteRsvpForm inviteSlug={data.slug} palette={p} copy={activeCopy} locale={guestLocale} disabledDemo={previewMode} />
 
           {data.photoLimit !== 0 && !previewMode && (
             <PhotoWallLinkBanner slug={data.slug} locale={guestLocale} palette={p} />
@@ -196,13 +197,14 @@ export default function LuxuryInviteExperience({
 
           <InviteUpsellModules data={data} locale={guestLocale} />
 
-          {!data.whiteLabel && (
-            <div className="mt-8 border-t pt-4 text-center" style={{ borderColor: p.border }}>
-              <Link href="/?ref=invite" className="text-[11px] tracking-wide opacity-70 transition-opacity hover:opacity-100">
+          <div className="mt-8 border-t pt-4 text-center" style={{ borderColor: p.border }}>
+            {!data.whiteLabel && (
+              <Link href="/?ref=invite" className="mb-2 inline-block text-[11px] tracking-wide opacity-70 transition-opacity hover:opacity-100">
                 {activeCopy.craftedBadge}
               </Link>
-            </div>
-          )}
+            )}
+            <InviteLegalStrip locale={guestLocale} />
+          </div>
         </div>
       </div>
     </EnvelopeReveal>

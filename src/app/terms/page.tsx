@@ -22,7 +22,13 @@ export default async function TermsPage() {
     <>
       <SiteHeader locale={locale} currentPath="/terms" nav={t.Nav} />
       <main className="flex-1 px-5 py-16">
-        <LegalDocumentCard title={t.Footer.terms} paragraphs={docs.terms} />
+        <LegalDocumentCard
+          title={docs.terms.title}
+          updatedLabel={docs.terms.updatedLabel}
+          sections={docs.terms.sections}
+          locale={locale}
+          activePath="/terms"
+        />
       </main>
       <SiteFooter locale={locale} copy={t.Footer} />
     </>

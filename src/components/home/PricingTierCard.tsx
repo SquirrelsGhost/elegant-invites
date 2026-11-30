@@ -3,11 +3,10 @@
 
 import { motion, type Variants } from "framer-motion";
 import { Check } from "lucide-react";
-import CheckoutPassButton from "@/components/home/CheckoutPassButton";
 import CountUpNumber from "@/components/motion/CountUpNumber";
+import MagneticPillLink from "@/components/motion/MagneticPillLink";
 import SpotlightCard from "@/components/motion/SpotlightCard";
 import type { PricingTier } from "@/types/invite.types";
-import type { AddonId } from "@/types/upsell.types";
 
 interface PricingTierCardProps {
   tier: PricingTier;
@@ -16,9 +15,7 @@ interface PricingTierCardProps {
   ctaLabel: string;
   popular: boolean;
   index: number;
-  templateSlug?: string;
-  addons?: readonly AddonId[];
-  addonsTotalEur?: number;
+  onSelectTier: (tier: PricingTier) => void;
 }
 
 const EDITORIAL_EASE: [number, number, number, number] = [0.22, 1, 0.36, 1];
@@ -51,12 +48,9 @@ export default function PricingTierCard({
   ctaLabel,
   popular,
   index,
-  templateSlug,
-  addons = [],
-  addonsTotalEur = 0,
+  onSelectTier,
 }: PricingTierCardProps) {
   const delay = index * 0.14;
-  const totalEur = tier.priceEur + addonsTotalEur;
 
   return (
     <motion.div
@@ -103,14 +97,14 @@ export default function PricingTierCard({
         </div>
 
         <div className="mt-8 pt-2">
-          <CheckoutPassButton
-            tierId={tier.id}
-            templateSlug={templateSlug}
-            addons={addons}
-            totalPriceEur={totalEur}
-            label={ctaLabel}
-            highlight={popular}
-          />
+          <MagneticPillLink
+            type="button"
+            onClick={() => onSelectTier(tier)}
+            variant={popular ? "accent" : "primary"}
+            className="w-full justify-between"
+          >
+            {ctaLabel}
+          </MagneticPillLink>
         </div>
       </SpotlightCard>
       {popular && <span aria-hidden="true" className="hx-beam" />}

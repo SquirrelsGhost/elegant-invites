@@ -8,12 +8,14 @@ import StudioDeleteButton from "@/components/studio/StudioDeleteButton";
 import StudioPassBar from "@/components/studio/StudioPassBar";
 import type { StudioDraftState } from "@/components/studio/studioDraftHelper";
 import type { StudioFormCopy } from "@/components/studio/studioFormCopy";
+import type { Locale } from "@/lib/localeCatalog";
 import type { ITranslation } from "@/translations/ITranslation";
 import type { EventPassOrder } from "@/types/billing.types";
 import type { PricingTierId } from "@/types/invite.types";
 
 interface StudioPublishStepProps {
   draft: StudioDraftState;
+  locale: Locale;
   activePassTier: PricingTierId | null;
   availablePasses: readonly EventPassOrder[];
   isAdminOrDev: boolean;
@@ -31,6 +33,7 @@ interface StudioPublishStepProps {
 
 export default function StudioPublishStep({
   draft,
+  locale,
   activePassTier,
   availablePasses,
   isAdminOrDev,
@@ -93,6 +96,7 @@ export default function StudioPublishStep({
       </div>
 
       <StudioPassBar
+        locale={locale}
         activePassTier={activePassTier}
         availablePasses={availablePasses}
         isAdminOrDev={isAdminOrDev}

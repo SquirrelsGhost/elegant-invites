@@ -1,29 +1,24 @@
-// Needs interactive state to coordinate tier cards with optional checkout order-bump add-ons
+// Needs modal state so optional add-on upsells & legal consent appear on checkout click, never inline on the page
 "use client";
 
 import { useState } from "react";
-import AddonBumpSelector from "@/components/home/AddonBumpSelector";
+import CheckoutUpsellModal from "@/components/home/CheckoutUpsellModal";
 import PricingTierCard from "@/components/home/PricingTierCard";
 import { PRICING_TIERS } from "@/lib/constants";
-import { computeAddonsTotalEur } from "@/lib/upsellCatalog";
+import type { Locale } from "@/lib/localeCatalog";
 import type { ITranslation } from "@/translations/ITranslation";
 import type { UpsellCopy } from "@/translations/upsellCopy";
-import type { AddonId } from "@/types/upsell.types";
+import type { PricingTier } from "@/types/invite.types";
 
 interface PricingCheckoutGridProps {
   copy: ITranslation["Pricing"];
   upsellCopy: UpsellCopy;
+  locale: Locale;
   templateSlug?: string;
 }
 
-export default function PricingCheckoutGrid({ copy, upsellCopy, templateSlug }: PricingCheckoutGridProps) {
-  const [selectedAddons, setSelectedAddons] = useState<AddonId[]>([]);
-
-  function toggleAddon(id: AddonId) {
-    setSelectedAddons((prev) => (prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id]));
-  }
-
-  const addonsTotalEur = computeAddonsTotalEur(selectedAddons);
+export default function PricingCheckoutGrid({ copy, upsellCopy, locale, templateSlug }: PricingCheckoutGridProps) {
+  const [activeTier, setActiveTier] = useState<PricingTier | null>(null);
 
   return (
     <>
@@ -34,21 +29,24 @@ export default function PricingCheckoutGrid({ copy, upsellCopy, templateSlug }: 
             tier={tier}
             features={copy.tierFeatures[tier.id]}
             oneTimeLabel={copy.oneTimeLabel}
-            ctaLabel={ctaLabelWithTotal(copy.ctaLabel, addonsTotalEur)}
+            ctaLabel={copy.ctaLabel}
             popular={tier.id === "signature"}
             index={idx}
-            templateSlug={templateSlug}
-            addons={selectedAddons}
-            addonsTotalEur={addonsTotalEur}
+            onSelectTier={setActiveTier}
           />
         ))}
       </div>
 
-      <AddonBumpSelector selectedAddons={selectedAddons} copy={upsellCopy} onToggle={toggleAddon} />
+      {activeTier && (
+        <CheckoutUpsellModal
+          tier={activeTier}
+          locale={locale}
+          upsellCopy={upsellCopy}
+          ctaLabel={copy.ctaLabel}
+          templateSlug={templateSlug}
+          onClose={() => setActiveTier(null)}
+        />
+      )}
     </>
   );
-}
-
-function ctaLabelWithTotal(baseLabel: string, addonsTotalEur: number): string {
-  return addonsTotalEur > 0 ? `${baseLabel} + Add-Ons` : baseLabel;
 }

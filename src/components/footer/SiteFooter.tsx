@@ -1,9 +1,11 @@
 import Link from "next/link";
 import FooterWordmark from "@/components/footer/FooterWordmark";
+import PycieSignature from "@/components/footer/PycieSignature";
 import TemplateOrnamentSvg from "@/components/invite/TemplateOrnamentSvg";
 import RevealOnScroll from "@/components/motion/RevealOnScroll";
 import { BRAND_NAME } from "@/lib/constants";
 import { buildLocalizedPath, type Locale } from "@/lib/seoLocales";
+import { getLegalUiCopy } from "@/translations/legalDocsCopy";
 import type { ITranslation } from "@/translations/ITranslation";
 
 interface SiteFooterProps {
@@ -12,12 +14,14 @@ interface SiteFooterProps {
 }
 
 export default function SiteFooter({ locale, copy }: SiteFooterProps) {
+  const legalUi = getLegalUiCopy(locale);
   const links = [
     { href: buildLocalizedPath("/templates", locale), label: copy.templates },
     { href: buildLocalizedPath("/pricing", locale), label: copy.pricing },
     { href: buildLocalizedPath("/legal", locale), label: copy.legal },
     { href: buildLocalizedPath("/privacy", locale), label: copy.privacy },
     { href: buildLocalizedPath("/terms", locale), label: copy.terms },
+    { href: buildLocalizedPath("/withdrawal", locale), label: legalUi.withdrawalLinkLabel },
   ];
 
   return (
@@ -57,6 +61,8 @@ export default function SiteFooter({ locale, copy }: SiteFooterProps) {
               © {new Date().getFullYear()} {copy.copyright}
             </p>
           </RevealOnScroll>
+
+          <PycieSignature className="mt-5" />
         </div>
       </div>
     </footer>

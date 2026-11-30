@@ -59,6 +59,7 @@ const LOCALIZABLE_PATHS = new Set<string>([
   "/legal",
   "/privacy",
   "/terms",
+  "/withdrawal",
 ]);
 
 export function normalizeLocale(raw: string | undefined | null): Locale | null {

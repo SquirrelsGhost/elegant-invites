@@ -16,7 +16,7 @@ export default function PricingSection({ copy, locale = "EN", templateSlug }: Pr
   return (
     <section className="relative mx-auto max-w-6xl px-5 py-24 sm:py-32">
       <SectionHeading eyebrow={copy.eyebrow} title={copy.title} subtitle={copy.subtitle} align="center" />
-      <PricingCheckoutGrid copy={copy} upsellCopy={upsellCopy} templateSlug={templateSlug} />
+      <PricingCheckoutGrid copy={copy} upsellCopy={upsellCopy} locale={locale} templateSlug={templateSlug} />
     </section>
   );
 }

@@ -3,6 +3,7 @@
 
 import { useState } from "react";
 import { Check, Sparkles } from "lucide-react";
+import CheckoutConsentNotice from "@/components/legal/CheckoutConsentNotice";
 import DomainAndLanguagesCard from "@/components/studio/DomainAndLanguagesCard";
 import GiftRegistryEditor from "@/components/studio/GiftRegistryEditor";
 import GuestSeatingEditor from "@/components/studio/GuestSeatingEditor";
@@ -13,6 +14,7 @@ import WhatsAppVideoCard from "@/components/studio/WhatsAppVideoCard";
 import type { StudioDraftState } from "@/components/studio/studioDraftHelper";
 import { ADDON_CATALOG, computeAddonsTotalEur } from "@/lib/upsellCatalog";
 import type { Locale } from "@/lib/localeCatalog";
+import { getLegalUiCopy } from "@/translations/legalDocsCopy";
 import { getUpsellCopy } from "@/translations/upsellCopy";
 import type { AddonId, InvitationExtras } from "@/types/upsell.types";
 
@@ -34,7 +36,9 @@ export default function StudioExtrasPanel({
   onSaveBeforeCheckout,
 }: StudioExtrasPanelProps) {
   const copy = getUpsellCopy(locale);
+  const ui = getLegalUiCopy(locale);
   const [selectedToBuy, setSelectedToBuy] = useState<AddonId[]>([]);
+  const [waiveWithdrawal, setWaiveWithdrawal] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -48,6 +52,10 @@ export default function StudioExtrasPanel({
 
   async function handleBuyAddons() {
     if (selectedToBuy.length === 0) return;
+    if (!waiveWithdrawal) {
+      setError(ui.checkoutConsentError);
+      return;
+    }
     setBusy(true);
     setError(null);
     try {
@@ -59,7 +67,7 @@ export default function StudioExtrasPanel({
       const res = await fetch("/api/checkout", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ checkoutMode: "addons_only", invitationId: invId, addons: selectedToBuy }),
+        body: JSON.stringify({ checkoutMode: "addons_only", invitationId: invId, addons: selectedToBuy, waiveWithdrawal: true }),
       });
       const json = (await res.json()) as { success?: boolean; data?: { url?: string }; error?: string };
       if (json.success && json.data?.url) {
@@ -117,7 +125,21 @@ export default function StudioExtrasPanel({
               );
             })}
           </div>
-          {error && <p className="mt-2 text-xs text-amber-600">{error}</p>}
+          {selectedToBuy.length > 0 && (
+            <div className="mt-4">
+              <CheckoutConsentNotice
+                locale={locale}
+                compact
+                checked={waiveWithdrawal}
+                onChange={(checked) => {
+                  setWaiveWithdrawal(checked);
+                  if (checked) setError(null);
+                }}
+                error={error}
+              />
+            </div>
+          )}
+          {selectedToBuy.length === 0 && error && <p className="mt-2 text-xs text-amber-600">{error}</p>}
         </div>
       )}
 

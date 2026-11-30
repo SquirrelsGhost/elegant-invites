@@ -1,31 +1,41 @@
-// Needs Stripe Checkout redirect and partner quote trigger for B2B credit packs
+// Needs Stripe Checkout redirect, consent checkbox, and partner quote trigger for B2B credit packs
 "use client";
 
 import { useState } from "react";
 import { Building2, Check, Sparkles } from "lucide-react";
 import SectionHeading from "@/components/home/SectionHeading";
+import CheckoutConsentNotice from "@/components/legal/CheckoutConsentNotice";
 import SpotlightCard from "@/components/motion/SpotlightCard";
+import type { Locale } from "@/lib/localeCatalog";
 import { AGENCY_ROYAL_PACK } from "@/lib/upsellCatalog";
+import { getLegalUiCopy } from "@/translations/legalDocsCopy";
 import type { UpsellCopy } from "@/translations/upsellCopy";
 import type { BespokePackageId } from "@/types/upsell.types";
 
 interface PartnerPackagesSectionProps {
   copy: UpsellCopy["partner"];
+  locale: Locale;
   onRequestPartner: (packageId: BespokePackageId) => void;
 }
 
-export default function PartnerPackagesSection({ copy, onRequestPartner }: PartnerPackagesSectionProps) {
+export default function PartnerPackagesSection({ copy, locale, onRequestPartner }: PartnerPackagesSectionProps) {
   const [loading, setLoading] = useState(false);
+  const [waiveWithdrawal, setWaiveWithdrawal] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const ui = getLegalUiCopy(locale);
 
   async function handleBuyPack() {
+    if (!waiveWithdrawal) {
+      setError(ui.checkoutConsentError);
+      return;
+    }
     setLoading(true);
     setError(null);
     try {
       const res = await fetch("/api/checkout", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ checkoutMode: "agency_pack" }),
+        body: JSON.stringify({ checkoutMode: "agency_pack", waiveWithdrawal: true }),
       });
       const json = (await res.json()) as { success?: boolean; data?: { url?: string }; error?: string };
       if (json.success && json.data?.url) {
@@ -68,7 +78,17 @@ export default function PartnerPackagesSection({ copy, onRequestPartner }: Partn
             </ul>
           </div>
 
-          <div className="mt-6">
+          <div className="mt-6 space-y-4">
+            <CheckoutConsentNotice
+              locale={locale}
+              compact
+              checked={waiveWithdrawal}
+              onChange={(checked) => {
+                setWaiveWithdrawal(checked);
+                if (checked) setError(null);
+              }}
+              error={error}
+            />
             <button
               type="button"
               disabled={loading}
@@ -77,7 +97,6 @@ export default function PartnerPackagesSection({ copy, onRequestPartner }: Partn
             >
               {loading ? "…" : copy.packCta}
             </button>
-            {error && <p className="mt-2 text-center text-xs text-amber-600">{error}</p>}
           </div>
         </SpotlightCard>
 

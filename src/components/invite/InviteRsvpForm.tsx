@@ -2,10 +2,13 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
+import Link from "next/link";
 import { motion } from "framer-motion";
 import { Minus, Plus } from "lucide-react";
 import RsvpSuccessCard from "@/components/invite/RsvpSuccessCard";
 import { useVipGuest } from "@/components/invite/VipGuestContext";
+import { buildLocalizedPath, type Locale } from "@/lib/seoLocales";
+import { getLegalUiCopy } from "@/translations/legalDocsCopy";
 import type { ITranslation } from "@/translations/ITranslation";
 import type { InvitationPalette } from "@/types/invite.types";
 
@@ -13,10 +16,18 @@ interface InviteRsvpFormProps {
   inviteSlug: string;
   palette: InvitationPalette;
   copy: ITranslation["InvitePreview"];
+  locale?: Locale;
   disabledDemo?: boolean;
 }
 
-export default function InviteRsvpForm({ inviteSlug, palette, copy, disabledDemo = false }: InviteRsvpFormProps) {
+export default function InviteRsvpForm({
+  inviteSlug,
+  palette,
+  copy,
+  locale = "EN",
+  disabledDemo = false,
+}: InviteRsvpFormProps) {
+  const legalUi = getLegalUiCopy(locale);
   const vipGuest = useVipGuest();
   const maxGuests = vipGuest?.maxGuests ?? 12;
   const [guestName, setGuestName] = useState(() => vipGuest?.name ?? "");
@@ -181,6 +192,14 @@ export default function InviteRsvpForm({ inviteSlug, palette, copy, disabledDemo
       </motion.button>
 
       {errorMsg && <p className="text-center text-xs font-medium text-amber-600">{errorMsg}</p>}
+
+      <p className="text-center text-[11px] leading-relaxed opacity-70" style={{ color: palette.ink }}>
+        {legalUi.rsvpPrivacyNotice}{" "}
+        <Link href={buildLocalizedPath("/privacy", locale)} target="_blank" className="underline underline-offset-2">
+          {legalUi.checkoutPrivacyLabel}
+        </Link>
+        .
+      </p>
     </form>
   );
 }
