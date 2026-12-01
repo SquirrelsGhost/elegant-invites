@@ -1,13 +1,14 @@
-// Needs step navigation and template-switch state for the 3-step Studio wizard
+// Needs step navigation, motion pill transitions, and template-switch state for the 3-step Studio wizard
 "use client";
 
-import { useState } from "react";
+import { motion } from "framer-motion";
 import { ArrowLeft, ArrowRight } from "lucide-react";
 import StudioBasicsStep from "@/components/studio/StudioBasicsStep";
 import StudioPublishStep from "@/components/studio/StudioPublishStep";
 import StudioTemplatePicker from "@/components/studio/StudioTemplatePicker";
 import { buildDraftFromTemplate, type StudioDraftState } from "@/components/studio/studioDraftHelper";
 import { getStudioFormCopy } from "@/components/studio/studioFormCopy";
+import type { StudioEditorStep } from "@/components/studio/studioLocalPersistence";
 import type { Locale } from "@/lib/localeCatalog";
 import type { ITranslation } from "@/translations/ITranslation";
 import type { EventPassOrder } from "@/types/billing.types";
@@ -16,7 +17,8 @@ import type { PricingTierId } from "@/types/invite.types";
 interface StudioEditorFormProps {
   draft: StudioDraftState;
   locale: Locale;
-  hasInitialTemplate: boolean;
+  step: StudioEditorStep;
+  hasUserEdits: boolean;
   activePassTier: PricingTierId | null;
   availablePasses: readonly EventPassOrder[];
   isAdminOrDev: boolean;
@@ -25,6 +27,7 @@ interface StudioEditorFormProps {
   saving: boolean;
   statusMsg: string | null;
   copy: ITranslation["Studio"];
+  onStepChange: (next: StudioEditorStep) => void;
   onChange: (next: StudioDraftState) => void;
   onSave: (publish: boolean) => void;
   onSaveBeforeCheckout: () => Promise<string | null>;
@@ -32,13 +35,11 @@ interface StudioEditorFormProps {
 }
 
 export default function StudioEditorForm(props: StudioEditorFormProps) {
-  const { draft, locale, hasInitialTemplate, onChange } = props;
-  const [step, setStep] = useState<1 | 2 | 3>(hasInitialTemplate ? 2 : 1);
-  const [touchedBasics, setTouchedBasics] = useState(false);
+  const { draft, locale, step, hasUserEdits, onStepChange, onChange } = props;
   const formCopy = getStudioFormCopy(locale);
 
   function handleTemplateSelect(slug: string) {
-    if (!draft.id && !touchedBasics) {
+    if (!draft.id && !hasUserEdits) {
       onChange(buildDraftFromTemplate(slug, draft.locale));
       return;
     }
@@ -46,7 +47,6 @@ export default function StudioEditorForm(props: StudioEditorFormProps) {
   }
 
   function handleBasicsUpdate(patch: Partial<StudioDraftState>) {
-    setTouchedBasics(true);
     onChange({ ...draft, ...patch });
   }
 
@@ -60,12 +60,19 @@ export default function StudioEditorForm(props: StudioEditorFormProps) {
               <button
                 key={idx}
                 type="button"
-                onClick={() => setStep(idx)}
-                className={`cursor-pointer rounded-xl px-2 py-2 text-center text-xs font-semibold transition-colors ${
-                  active ? "bg-[var(--ink)] text-[var(--bg)] shadow-xs" : "text-[var(--ink-muted)] hover:text-[var(--ink)]"
+                onClick={() => onStepChange(idx)}
+                className={`relative cursor-pointer rounded-xl px-2 py-2 text-center text-xs font-semibold transition-colors ${
+                  active ? "text-[var(--bg)]" : "text-[var(--ink-muted)] hover:text-[var(--ink)]"
                 }`}
               >
-                {formCopy.steps[idx - 1]}
+                {active && (
+                  <motion.span
+                    layoutId="studio-editor-step-pill"
+                    transition={{ type: "spring", stiffness: 360, damping: 28 }}
+                    className="absolute inset-0 rounded-xl bg-[var(--ink)] shadow-xs"
+                  />
+                )}
+                <span className="relative z-10">{formCopy.steps[idx - 1]}</span>
               </button>
             );
           })}
@@ -108,7 +115,7 @@ export default function StudioEditorForm(props: StudioEditorFormProps) {
         {step > 1 ? (
           <button
             type="button"
-            onClick={() => setStep((s) => (s === 3 ? 2 : 1))}
+            onClick={() => onStepChange(step === 3 ? 2 : 1)}
             className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-[var(--border)] px-4 py-2 text-xs font-semibold text-[var(--ink)] hover:border-[var(--accent)]"
           >
             <ArrowLeft className="h-3.5 w-3.5" />
@@ -120,7 +127,7 @@ export default function StudioEditorForm(props: StudioEditorFormProps) {
         {step < 3 && (
           <button
             type="button"
-            onClick={() => setStep((s) => (s === 1 ? 2 : 3))}
+            onClick={() => onStepChange(step === 1 ? 2 : 3)}
             className="inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-[var(--ink)] px-5 py-2 text-xs font-semibold text-[var(--bg)] transition-opacity hover:opacity-90"
           >
             <span>{formCopy.continueLabel}</span>

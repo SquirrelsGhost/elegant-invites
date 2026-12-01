@@ -1,16 +1,25 @@
-// Needs client state and Framer Motion tab choreography to coordinate editor & live RSVP view
+// Needs client state, localStorage draft persistence, and Framer Motion navigation choreography
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import SparkGlyph from "@/components/home/SparkGlyph";
 import SpotlightCard from "@/components/motion/SpotlightCard";
+import StudioBottomNav from "@/components/studio/StudioBottomNav";
 import StudioEditorForm from "@/components/studio/StudioEditorForm";
 import StudioExtrasPanel from "@/components/studio/StudioExtrasPanel";
+import StudioNavTabs from "@/components/studio/StudioNavTabs";
 import StudioPhonePreview from "@/components/studio/StudioPhonePreview";
 import StudioPhotosPanel from "@/components/studio/StudioPhotosPanel";
 import StudioRsvpPanel from "@/components/studio/StudioRsvpPanel";
 import { buildDraftFromTemplate, recordToDraftState, type StudioDraftState } from "@/components/studio/studioDraftHelper";
+import {
+  loadPersistedStudioState,
+  savePersistedStudioState,
+  type PersistedStudioState,
+  type StudioEditorStep,
+  type StudioWorkspaceTab,
+} from "@/components/studio/studioLocalPersistence";
 import type { Locale } from "@/lib/localeCatalog";
 import { getPhotoWallCopy } from "@/translations/photoWallCopy";
 import { getUpsellCopy } from "@/translations/upsellCopy";
@@ -52,7 +61,12 @@ export default function StudioWorkspace({
   const [addonsByInvitationId, setAddonsByInvitationId] = useState<Record<string, AddonId[]>>({});
   const [availablePasses, setAvailablePasses] = useState<EventPassOrder[]>([]);
   const [isAdminOrDev, setIsAdminOrDev] = useState(false);
-  const [tab, setTab] = useState<"editor" | "rsvps" | "photos" | "extras">("editor");
+  const [tab, setTab] = useState<StudioWorkspaceTab>("editor");
+  const [editorStep, setEditorStep] = useState<StudioEditorStep>(initialTemplateSlug ? 2 : 1);
+  const [dirty, setDirty] = useState(false);
+  const dirtyRef = useRef(false);
+  const hydratedRef = useRef(false);
+  const restoredRef = useRef<PersistedStudioState | null>(null);
   const [saving, setSaving] = useState(false);
   const photoCopy = getPhotoWallCopy(locale);
   const upsellCopy = getUpsellCopy(locale);
@@ -61,6 +75,35 @@ export default function StudioWorkspace({
   const [checkoutBanner, setCheckoutBanner] = useState<string | null>(
     checkoutState === "cancelled" ? "Checkout was cancelled. Your draft remains saved." : null,
   );
+
+  useEffect(() => {
+    let active = true;
+    const persisted = !initialTemplateSlug ? loadPersistedStudioState() : null;
+    restoredRef.current = persisted;
+    void Promise.resolve().then(() => {
+      if (!active) return;
+      if (persisted) {
+        setDraft(persisted.draft);
+        setTab(persisted.tab);
+        setEditorStep(persisted.editorStep);
+        setDirty(persisted.dirty);
+        dirtyRef.current = persisted.dirty;
+      }
+      hydratedRef.current = true;
+    });
+    return () => { active = false; };
+  }, [initialTemplateSlug]);
+
+  useEffect(() => {
+    if (!hydratedRef.current) return;
+    savePersistedStudioState({ version: 1, savedAt: Date.now(), draft, tab, editorStep, dirty });
+  }, [draft, tab, editorStep, dirty]);
+
+  const handleDraftEdit = useCallback((next: StudioDraftState) => {
+    setDraft(next);
+    setDirty(true);
+    dirtyRef.current = true;
+  }, []);
 
   const loadStudio = useCallback(async (selectInvitationId?: string | null) => {
     const r = await fetch("/api/studio/invitations");
@@ -71,12 +114,41 @@ export default function StudioWorkspace({
     setAddonsByInvitationId(json.data.addonsByInvitationId ?? {});
     setAvailablePasses(json.data.availablePasses ?? []);
     setIsAdminOrDev(Boolean(json.data.isAdminOrDev));
-    const preferred = selectInvitationId
-      ? json.data.invitations.find((i) => i.id === selectInvitationId)
-      : !initialTemplateSlug
-        ? json.data.invitations[0]
-        : undefined;
-    if (preferred) setDraft(recordToDraftState(preferred));
+
+    if (selectInvitationId) {
+      const target = json.data.invitations.find((i) => i.id === selectInvitationId);
+      if (target) {
+        setDraft(recordToDraftState(target));
+        setDirty(false);
+        dirtyRef.current = false;
+        restoredRef.current = null;
+      }
+      return;
+    }
+
+    const restored = restoredRef.current;
+    if (restored && (restored.dirty || dirtyRef.current)) {
+      if (restored.draft.id === null) return;
+      const srv = json.data.invitations.find((i) => i.id === restored.draft.id);
+      if (srv && restored.savedAt > Date.parse(srv.updatedAt)) return;
+      if (srv) {
+        setDraft(recordToDraftState(srv));
+        setDirty(false);
+        dirtyRef.current = false;
+        restoredRef.current = null;
+      }
+      return;
+    }
+
+    if (restored && !restored.dirty) {
+      const srv = restored.draft.id ? json.data.invitations.find((i) => i.id === restored.draft.id) : json.data.invitations[0];
+      if (srv) setDraft(recordToDraftState(srv));
+      return;
+    }
+
+    if (!initialTemplateSlug && json.data.invitations[0]) {
+      setDraft(recordToDraftState(json.data.invitations[0]));
+    }
   }, [initialTemplateSlug]);
 
   useEffect(() => {
@@ -120,6 +192,9 @@ export default function StudioWorkspace({
       }
       const saved = json.data.invitation;
       setDraft(recordToDraftState(saved));
+      setDirty(false);
+      dirtyRef.current = false;
+      restoredRef.current = null;
       setInvitations((prev) => [saved, ...prev.filter((item) => item.id !== saved.id)]);
       setStatusMsg(saved.published ? `Published live at /i/${saved.slug}` : "Draft saved.");
       if (publish) await loadStudio(saved.id).catch(() => undefined);
@@ -147,6 +222,10 @@ export default function StudioWorkspace({
       const remaining = invitations.filter((i) => i.id !== deletedId);
       setInvitations(remaining);
       setDraft(remaining[0] ? recordToDraftState(remaining[0]) : buildDraftFromTemplate(undefined, locale, Math.floor(100 + Math.random() * 900)));
+      setDirty(false);
+      dirtyRef.current = false;
+      restoredRef.current = null;
+      setEditorStep(1);
       setNewDraftNonce((n) => n + 1);
       setStatusMsg("Invitation deleted.");
       await loadStudio(remaining[0]?.id ?? null).catch(() => undefined);
@@ -160,9 +239,18 @@ export default function StudioWorkspace({
   const activePassTier: PricingTierId | null = draft.id ? (passByInvitationId[draft.id] ?? null) : null;
   const canPublishCurrent = isAdminOrDev || activePassTier !== null || availablePasses.length > 0;
   const canWhiteLabelCurrent = isAdminOrDev || activePassTier === "royal" || (!activePassTier && availablePasses.some((p) => p.tier === "royal"));
+  const navItems = [
+    { id: "editor" as const, label: copy.tabEditor },
+    { id: "rsvps" as const, label: copy.tabRsvps },
+    { id: "photos" as const, label: photoCopy.studioTabLabel },
+    { id: "extras" as const, label: upsellCopy.studioExtras.tabLabel },
+  ].map((item) => ({
+    ...item,
+    shortLabel: item.label.split(/\s*[&·]\s*/)[0]?.trim() || item.label,
+  }));
 
   return (
-    <div className="mx-auto max-w-7xl space-y-8">
+    <div className="mx-auto max-w-7xl space-y-8 pb-24 md:pb-0">
       {checkoutBanner && (
         <div className="rounded-2xl border border-[var(--accent)]/45 bg-[var(--accent)]/12 px-5 py-3 text-xs font-semibold text-[var(--ink)]">
           {checkoutBanner}
@@ -172,10 +260,17 @@ export default function StudioWorkspace({
       <SpotlightCard coreClassName="p-6 sm:p-8">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div>
-            <p className="inline-flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.22em] text-[var(--accent)]">
-              <SparkGlyph className="h-2.5 w-2.5 text-[var(--accent)]" />
-              {userName}
-            </p>
+            <div className="flex flex-wrap items-center gap-2">
+              <p className="inline-flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.22em] text-[var(--accent)]">
+                <SparkGlyph className="h-2.5 w-2.5 text-[var(--accent)]" />
+                {userName}
+              </p>
+              {dirty && (
+                <span className="rounded-full border border-[var(--accent)]/35 bg-[var(--accent)]/10 px-2.5 py-0.5 text-[10px] font-semibold tracking-wide text-[var(--accent)]">
+                  Saved on device
+                </span>
+              )}
+            </div>
             <h1 className="font-editorial mt-1.5 text-3xl font-semibold text-[var(--ink)] sm:text-4xl">{copy.title}</h1>
             <p className="mt-1 text-sm text-[var(--ink-muted)]">{copy.subtitle}</p>
           </div>
@@ -186,7 +281,12 @@ export default function StudioWorkspace({
                 value={draft.id ?? ""}
                 onChange={(e) => {
                   const found = invitations.find((i) => i.id === e.target.value);
-                  if (found) setDraft(recordToDraftState(found));
+                  if (found) {
+                    setDraft(recordToDraftState(found));
+                    setDirty(false);
+                    dirtyRef.current = false;
+                    restoredRef.current = null;
+                  }
                 }}
                 className="rounded-full border border-[var(--border)] bg-[var(--surface)] px-4 py-2 text-xs font-semibold text-[var(--ink)] outline-none focus:border-[var(--accent)]"
               >
@@ -202,6 +302,10 @@ export default function StudioWorkspace({
               type="button"
               onClick={() => {
                 setDraft(buildDraftFromTemplate(undefined, locale, Math.floor(100 + Math.random() * 900)));
+                setDirty(false);
+                dirtyRef.current = false;
+                restoredRef.current = null;
+                setEditorStep(1);
                 setNewDraftNonce((n) => n + 1);
                 setTab("editor");
               }}
@@ -209,38 +313,7 @@ export default function StudioWorkspace({
             >
               {copy.newInvite}
             </button>
-            <div className="flex flex-wrap gap-1 rounded-2xl border border-[var(--border)] bg-[var(--surface-muted)]/70 p-1 sm:rounded-full">
-              {(["editor", "rsvps", "photos", "extras"] as const).map((tKey) => {
-                const active = tab === tKey;
-                const label =
-                  tKey === "editor"
-                    ? copy.tabEditor
-                    : tKey === "rsvps"
-                      ? copy.tabRsvps
-                      : tKey === "photos"
-                        ? photoCopy.studioTabLabel
-                        : upsellCopy.studioExtras.tabLabel;
-                return (
-                  <button
-                    key={tKey}
-                    type="button"
-                    onClick={() => setTab(tKey)}
-                    className={`relative cursor-pointer rounded-full px-4 py-1.5 text-xs font-semibold transition-colors ${
-                      active ? "text-[var(--bg)]" : "text-[var(--ink-muted)] hover:text-[var(--ink)]"
-                    }`}
-                  >
-                    {active && (
-                      <motion.span
-                        layoutId="studio-workspace-tab"
-                        transition={{ type: "spring", stiffness: 360, damping: 28 }}
-                        className="absolute inset-0 rounded-full bg-[var(--ink)]"
-                      />
-                    )}
-                    <span className="relative z-10">{label}</span>
-                  </button>
-                );
-              })}
-            </div>
+            <StudioNavTabs activeTab={tab} items={navItems} onSelect={setTab} />
           </div>
         </div>
       </SpotlightCard>
@@ -260,7 +333,8 @@ export default function StudioWorkspace({
                 key={newDraftNonce}
                 draft={draft}
                 locale={locale}
-                hasInitialTemplate={Boolean(initialTemplateSlug) && newDraftNonce === 0}
+                step={editorStep}
+                hasUserEdits={dirty}
                 activePassTier={activePassTier}
                 availablePasses={availablePasses}
                 isAdminOrDev={isAdminOrDev}
@@ -269,7 +343,8 @@ export default function StudioWorkspace({
                 saving={saving}
                 statusMsg={statusMsg}
                 copy={copy}
-                onChange={setDraft}
+                onStepChange={setEditorStep}
+                onChange={handleDraftEdit}
                 onSave={(pub) => void saveDraftAndReturnId(pub)}
                 onSaveBeforeCheckout={() => saveDraftAndReturnId(false)}
                 onDelete={deleteCurrentInvitation}
@@ -318,12 +393,18 @@ export default function StudioWorkspace({
               locale={locale}
               unlockedAddons={draft.id ? (addonsByInvitationId[draft.id] ?? []) : []}
               isAdminOrDev={isAdminOrDev}
-              onUpdateExtras={(patch) => setDraft((prev) => ({ ...prev, extras: { ...prev.extras, ...patch } }))}
+              onUpdateExtras={(patch) => {
+                setDraft((prev) => ({ ...prev, extras: { ...prev.extras, ...patch } }));
+                setDirty(true);
+                dirtyRef.current = true;
+              }}
               onSaveBeforeCheckout={() => saveDraftAndReturnId(false)}
             />
           </motion.div>
         )}
       </AnimatePresence>
+
+      <StudioBottomNav activeTab={tab} items={navItems} onSelect={setTab} />
     </div>
   );
 }
