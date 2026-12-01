@@ -1,7 +1,7 @@
 // Needs Framer Motion animations, input focus refs, and auto-submit on the last digit
 "use client";
 
-import { useEffect, useRef, type ClipboardEvent, type KeyboardEvent } from "react";
+import { Fragment, useEffect, useRef, type ClipboardEvent, type KeyboardEvent } from "react";
 import { motion, useReducedMotion } from "framer-motion";
 import { CheckCircle2, Loader2 } from "lucide-react";
 
@@ -31,7 +31,12 @@ export default function VerificationCodeInput({
 }: VerificationCodeInputProps) {
   const inputRefs = useRef<(HTMLInputElement | null)[]>([]);
   const lastSubmittedRef = useRef<string | null>(null);
+  const onChangeRef = useRef(onChange);
   const reduced = useReducedMotion();
+
+  useEffect(() => {
+    onChangeRef.current = onChange;
+  }, [onChange]);
 
   useEffect(() => {
     if (autoFocus && !disabled) inputRefs.current[0]?.focus();
@@ -43,9 +48,9 @@ export default function VerificationCodeInput({
 
   useEffect(() => {
     if (status !== "error") return;
-    const t = setTimeout(() => { lastSubmittedRef.current = null; onChange(""); inputRefs.current[0]?.focus(); }, 550);
+    const t = setTimeout(() => { lastSubmittedRef.current = null; onChangeRef.current(""); inputRefs.current[0]?.focus(); }, 550);
     return () => clearTimeout(t);
-  }, [status, onChange]);
+  }, [status]);
 
   function applyDigits(raw: string, nextIdx?: number) {
     const clean = raw.replace(/\D/g, "").slice(0, length);
@@ -96,7 +101,7 @@ export default function VerificationCodeInput({
       <motion.div
         animate={status === "error" && !reduced ? { x: [0, -10, 10, -8, 8, -4, 4, 0] } : { x: 0 }}
         transition={{ duration: 0.45 }}
-        className="flex items-center justify-center gap-1.5 sm:gap-2"
+        className="mx-auto flex w-full max-w-[320px] items-center justify-center gap-1 sm:gap-2"
       >
         {Array.from({ length }, (_, idx) => {
           const digit = value[idx] ?? "";
@@ -105,9 +110,9 @@ export default function VerificationCodeInput({
               : status === "success" && !reduced ? { scale: [1, 1.09, 1], transition: { duration: 0.35, delay: idx * 0.03 } }
                 : { y: 0, scale: 1 };
           return (
-            <div key={idx} className="flex items-center gap-1.5 sm:gap-2">
-              {length === 6 && idx === 3 && <span aria-hidden="true" className="text-xs font-bold text-[var(--accent)]/70">·</span>}
-              <motion.div animate={slotAnim} className={`relative flex h-12 w-10 items-center justify-center rounded-xl border transition-colors sm:h-14 sm:w-11 ${SLOT_TONES[status]}`}>
+            <Fragment key={idx}>
+              {length === 6 && idx === 3 && <span aria-hidden="true" className="shrink-0 px-0.5 text-xs font-bold text-[var(--accent)]/70">·</span>}
+              <motion.div animate={slotAnim} className={`relative flex h-11 min-w-0 flex-1 max-w-[44px] items-center justify-center rounded-xl border transition-colors sm:h-14 sm:w-11 sm:flex-none ${SLOT_TONES[status]}`}>
                 <input
                   ref={(el) => { inputRefs.current[idx] = el; }}
                   type="text" inputMode="numeric" autoComplete={idx === 0 ? "one-time-code" : "off"} maxLength={idx === 0 ? length : 1}
@@ -117,17 +122,17 @@ export default function VerificationCodeInput({
                   className="h-full w-full bg-transparent text-center font-mono text-lg font-semibold text-transparent caret-[var(--accent)] outline-none"
                 />
                 {digit && (
-                  <motion.span key={`${idx}-${digit}`} initial={reduced ? false : { scale: 0.6, y: 6, opacity: 0 }} animate={{ scale: 1, y: 0, opacity: 1 }} transition={{ type: "spring", stiffness: 420, damping: 22 }} aria-hidden="true" className="pointer-events-none absolute inset-0 flex items-center justify-center font-editorial text-2xl font-semibold">
+                  <motion.span key={`${idx}-${digit}`} initial={reduced ? false : { scale: 0.6, y: 6, opacity: 0 }} animate={{ scale: 1, y: 0, opacity: 1 }} transition={{ type: "spring", stiffness: 420, damping: 22 }} aria-hidden="true" className="pointer-events-none absolute inset-0 flex items-center justify-center font-editorial text-xl font-semibold sm:text-2xl">
                     {digit}
                   </motion.span>
                 )}
               </motion.div>
-            </div>
+            </Fragment>
           );
         })}
       </motion.div>
       {(status === "verifying" || status === "success" || statusText) && (
-        <div className="flex items-center justify-center gap-1.5 text-xs font-medium">
+        <div role={status === "error" ? "alert" : "status"} aria-live="polite" className="flex items-center justify-center gap-1.5 text-xs font-medium">
           {status === "verifying" && <Loader2 className="h-3.5 w-3.5 animate-spin text-[var(--accent)]" />}
           {status === "success" && <CheckCircle2 className="h-3.5 w-3.5 text-emerald-500" />}
           <span className={status === "error" ? "text-rose-500" : status === "success" ? "text-emerald-500" : "text-[var(--accent)]"}>{statusText}</span>

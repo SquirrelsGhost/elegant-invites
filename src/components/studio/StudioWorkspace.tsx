@@ -146,7 +146,7 @@ export default function StudioWorkspace({
       }
       const remaining = invitations.filter((i) => i.id !== deletedId);
       setInvitations(remaining);
-      setDraft(remaining[0] ? recordToDraftState(remaining[0]) : buildDraftFromTemplate(undefined, locale));
+      setDraft(remaining[0] ? recordToDraftState(remaining[0]) : buildDraftFromTemplate(undefined, locale, Math.floor(100 + Math.random() * 900)));
       setNewDraftNonce((n) => n + 1);
       setStatusMsg("Invitation deleted.");
       await loadStudio(remaining[0]?.id ?? null).catch(() => undefined);
@@ -201,7 +201,7 @@ export default function StudioWorkspace({
             <button
               type="button"
               onClick={() => {
-                setDraft(buildDraftFromTemplate(undefined, locale));
+                setDraft(buildDraftFromTemplate(undefined, locale, Math.floor(100 + Math.random() * 900)));
                 setNewDraftNonce((n) => n + 1);
                 setTab("editor");
               }}
@@ -209,7 +209,7 @@ export default function StudioWorkspace({
             >
               {copy.newInvite}
             </button>
-            <div className="flex flex-wrap rounded-full border border-[var(--border)] bg-[var(--surface-muted)]/70 p-1">
+            <div className="flex flex-wrap gap-1 rounded-2xl border border-[var(--border)] bg-[var(--surface-muted)]/70 p-1 sm:rounded-full">
               {(["editor", "rsvps", "photos", "extras"] as const).map((tKey) => {
                 const active = tab === tKey;
                 const label =

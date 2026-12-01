@@ -41,13 +41,16 @@ export function formatDateLabelsFromIso(isoLocal: string, locale: Locale): { dat
   return { dateLabel, timeLabel };
 }
 
-export function buildDraftFromTemplate(templateSlug: string | undefined, locale: Locale): StudioDraftState {
+export function buildDraftFromTemplate(
+  templateSlug: string | undefined,
+  locale: Locale,
+  slugSuffix = 2026,
+): StudioDraftState {
   const tpl = (templateSlug ? getTemplateBySlug(templateSlug) : null) ?? TEMPLATES_CATALOG[0];
   const preview = getLocalizedPreview(tpl, locale);
-  const suffix = Math.floor(100 + Math.random() * 900);
   return {
     id: null,
-    slug: sanitizeSlug(`${tpl.preview.hostsLine}-${suffix}`),
+    slug: sanitizeSlug(`${tpl.preview.hostsLine}-${slugSuffix}`),
     templateSlug: tpl.slug,
     title: `${preview.hostsLine} — ${tpl.name}`,
     hostsLine: preview.hostsLine,

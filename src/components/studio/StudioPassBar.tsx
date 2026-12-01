@@ -151,7 +151,7 @@ export default function StudioPassBar({
   return (
     <>
       <div className="space-y-3 rounded-2xl border border-[var(--border)] bg-[var(--surface-muted)]/60 p-4 text-xs">
-        <div className="grid grid-cols-3 gap-2">
+        <div className="grid grid-cols-1 gap-2 min-[420px]:grid-cols-3">
           {PRICING_TIERS.map((tier) => {
             const active = selectedTier === tier.id;
             return (
@@ -159,7 +159,7 @@ export default function StudioPassBar({
                 key={tier.id}
                 type="button"
                 onClick={() => setSelectedTier(tier.id)}
-                className={`cursor-pointer rounded-xl border px-3 py-2 text-left transition-colors ${
+                className={`min-w-0 cursor-pointer rounded-xl border px-3 py-2 text-left transition-colors ${
                   active ? "border-[var(--accent)] bg-[var(--surface)] text-[var(--ink)]" : "border-[var(--border)] text-[var(--ink-muted)]"
                 }`}
               >

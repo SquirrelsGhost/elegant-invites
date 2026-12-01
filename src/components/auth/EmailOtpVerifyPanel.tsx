@@ -1,7 +1,7 @@
 // Needs client OTP state and auto-submit fetch to POST /api/auth/verify-email
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { MailCheck } from "lucide-react";
 import VerificationCodeInput, { type VerificationCodeStatus } from "@/components/auth/VerificationCodeInput";
 import SparkGlyph from "@/components/home/SparkGlyph";
@@ -28,8 +28,11 @@ export default function EmailOtpVerifyPanel({
   const [status, setStatus] = useState<VerificationCodeStatus>("idle");
   const [statusText, setStatusText] = useState<string | null>(null);
   const [resending, setResending] = useState(false);
+  const submittingRef = useRef(false);
 
   async function verifyCode(submittedCode: string) {
+    if (submittingRef.current) return;
+    submittingRef.current = true;
     setStatus("verifying");
     setStatusText(copy.verifying);
     try {
@@ -45,9 +48,11 @@ export default function EmailOtpVerifyPanel({
         setTimeout(onVerified, 650);
         return;
       }
+      submittingRef.current = false;
       setStatus("error");
       setStatusText(json.error ?? copy.invalidCode);
     } catch {
+      submittingRef.current = false;
       setStatus("error");
       setStatusText(copy.invalidCode);
     }
@@ -87,7 +92,7 @@ export default function EmailOtpVerifyPanel({
         value={code}
         onChange={(next) => {
           setCode(next);
-          if (status === "error") {
+          if (next.length > 0 && status === "error") {
             setStatus("idle");
             setStatusText(null);
           }

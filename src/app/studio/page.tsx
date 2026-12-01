@@ -10,7 +10,10 @@ export const instant = false;
 
 export async function generateMetadata(): Promise<Metadata> {
   const { t, urlLocale } = await TranslationService.GetSeoTranslations();
-  return MetaTagService.CreateMetaTags(t.LoginMeta, urlLocale);
+  return MetaTagService.CreateMetaTags(
+    { ...t.LoginMeta, title: `${t.Studio.title} — Elegant Invites`, description: t.Studio.subtitle, url: "/studio" },
+    urlLocale,
+  );
 }
 
 export default async function StudioPage(props: PageProps<"/studio">) {
