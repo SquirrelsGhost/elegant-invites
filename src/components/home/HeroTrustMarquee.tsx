@@ -42,7 +42,7 @@ export default function HeroTrustMarquee({ className = "" }: HeroTrustMarqueePro
             <span className="whitespace-nowrap text-[10px] font-semibold uppercase tracking-[0.3em] text-[var(--ink-muted)]">
               {promise}
             </span>
-            <span className="h-1.5 w-1.5 rotate-45 bg-[var(--accent)]/75" />
+            <SparkGlyph className="h-2.5 w-2.5 text-[var(--accent)]/75" />
           </span>
         ))}
       </VelocityMarquee>

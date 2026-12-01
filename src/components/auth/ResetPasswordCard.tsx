@@ -4,6 +4,8 @@
 import { useState, type FormEvent } from "react";
 import Link from "next/link";
 import { KeyRound } from "lucide-react";
+import SparkGlyph from "@/components/home/SparkGlyph";
+import PasswordField from "@/components/auth/PasswordField";
 import MagneticPillLink from "@/components/motion/MagneticPillLink";
 import SpotlightCard from "@/components/motion/SpotlightCard";
 import { buildLocalizedPath, type Locale } from "@/lib/seoLocales";
@@ -50,7 +52,7 @@ export default function ResetPasswordCard({ token, copy, locale }: ResetPassword
   return (
     <SpotlightCard className="mx-auto max-w-md" coreClassName="p-8 sm:p-10">
       <div className="text-center">
-        <span aria-hidden="true" className="mx-auto mb-4 inline-block h-2.5 w-2.5 rotate-45 bg-[var(--accent)]" />
+        <SparkGlyph className="mx-auto mb-4 h-5 w-5 text-[var(--accent)]" />
         <h1 className="font-editorial text-3xl font-semibold text-[var(--ink)]">{copy.resetTitle}</h1>
         <p className="mt-2 text-xs leading-relaxed text-[var(--ink-muted)]">{copy.resetSubtitle}</p>
       </div>
@@ -70,12 +72,12 @@ export default function ResetPasswordCard({ token, copy, locale }: ResetPassword
         </div>
       ) : (
         <form onSubmit={(e) => void handleSubmit(e)} className="mt-7 space-y-4">
-          <input
+          <PasswordField
             required
-            type="password"
             minLength={8}
+            autoComplete="new-password"
             value={password}
-            onChange={(e) => setPassword(e.target.value)}
+            onValueChange={setPassword}
             placeholder={copy.newPasswordLabel}
             className={INPUT_CLS}
           />

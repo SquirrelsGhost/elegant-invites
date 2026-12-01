@@ -1,4 +1,5 @@
 import LiveInvitePreviewCard from "@/components/home/LiveInvitePreviewCard";
+import SparkGlyph from "@/components/home/SparkGlyph";
 import MagneticPillLink from "@/components/motion/MagneticPillLink";
 import RevealOnScroll from "@/components/motion/RevealOnScroll";
 import SpotlightCard from "@/components/motion/SpotlightCard";
@@ -24,7 +25,7 @@ export default function TemplateDetailShowcase({
           <div className="flex flex-col justify-between gap-6 md:flex-row md:items-center">
             <div>
               <p className="inline-flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.26em] text-[var(--accent)]">
-                <span aria-hidden="true" className="h-1.5 w-1.5 rotate-45 bg-[var(--accent)]" />
+                <SparkGlyph className="h-2.5 w-2.5 text-[var(--accent)]" />
                 {showcaseCopy.categories[template.category]} · {template.recommendedTier}
               </p>
               <h1 className="font-editorial mt-2 text-4xl font-semibold text-[var(--ink)] sm:text-5xl">

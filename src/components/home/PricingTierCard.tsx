@@ -3,6 +3,7 @@
 
 import { motion, type Variants } from "framer-motion";
 import { Check } from "lucide-react";
+import SparkGlyph from "@/components/home/SparkGlyph";
 import CountUpNumber from "@/components/motion/CountUpNumber";
 import MagneticPillLink from "@/components/motion/MagneticPillLink";
 import SpotlightCard from "@/components/motion/SpotlightCard";
@@ -68,7 +69,7 @@ export default function PricingTierCard({
             <h3 className="font-editorial text-3xl font-semibold text-[var(--ink)]">{tier.name}</h3>
             {tier.badge && (
               <span className="inline-flex items-center gap-2 rounded-full border border-[var(--accent)]/40 bg-[var(--accent)]/12 px-3 py-1 text-[10px] font-semibold uppercase tracking-[0.16em] text-[var(--accent)]">
-                {popular && <span aria-hidden="true" className="hx-diamond-pulse h-1 w-1 rotate-45 bg-[var(--accent)]" />}
+                {popular && <SparkGlyph className="hx-diamond-pulse h-2 w-2 text-[var(--accent)]" />}
                 {tier.badge}
               </span>
             )}

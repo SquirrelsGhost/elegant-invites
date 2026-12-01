@@ -4,6 +4,7 @@
 import { useEffect, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { AnimatePresence, motion } from "framer-motion";
+import SparkGlyph from "@/components/home/SparkGlyph";
 import HeaderAuthAction from "@/components/navigation/HeaderAuthAction";
 
 interface NavItem {
@@ -91,12 +92,12 @@ export default function MobileNavCurtain({
                       <span className="font-editorial text-4xl font-medium tracking-tight text-[var(--ink)]">
                         {item.label}
                       </span>
-                      <span
-                        className={`h-2.5 w-2.5 rotate-45 transition-colors ${
+                      <SparkGlyph
+                        className={
                           item.active
-                            ? "bg-[var(--accent)]"
-                            : "border border-[var(--border)] group-hover:border-[var(--accent)]"
-                        }`}
+                            ? "h-3.5 w-3.5 text-[var(--accent)]"
+                            : "h-3 w-3 text-[var(--border)] transition-colors group-hover:text-[var(--accent)]"
+                        }
                       />
                     </Link>
                   </motion.div>

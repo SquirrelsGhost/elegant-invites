@@ -4,6 +4,7 @@
 import { useState, type FormEvent } from "react";
 import Link from "next/link";
 import { MailCheck } from "lucide-react";
+import SparkGlyph from "@/components/home/SparkGlyph";
 import MagneticPillLink from "@/components/motion/MagneticPillLink";
 import SpotlightCard from "@/components/motion/SpotlightCard";
 import { buildLocalizedPath, type Locale } from "@/lib/seoLocales";
@@ -59,7 +60,7 @@ export default function ForgotPasswordCard({ copy, locale }: ForgotPasswordCardP
   return (
     <SpotlightCard className="mx-auto max-w-md" coreClassName="p-8 sm:p-10">
       <div className="text-center">
-        <span aria-hidden="true" className="mx-auto mb-4 inline-block h-2.5 w-2.5 rotate-45 bg-[var(--accent)]" />
+        <SparkGlyph className="mx-auto mb-4 h-5 w-5 text-[var(--accent)]" />
         <h1 className="font-editorial text-3xl font-semibold text-[var(--ink)]">{copy.forgotTitle}</h1>
         <p className="mt-2 text-xs leading-relaxed text-[var(--ink-muted)]">{copy.forgotSubtitle}</p>
       </div>

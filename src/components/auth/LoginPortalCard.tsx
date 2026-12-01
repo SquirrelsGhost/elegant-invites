@@ -5,6 +5,8 @@ import { useEffect, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { AnimatePresence, motion } from "framer-motion";
 import { ShieldCheck, Sparkles } from "lucide-react";
+import SparkGlyph from "@/components/home/SparkGlyph";
+import PasswordField from "@/components/auth/PasswordField";
 import MagneticPillLink from "@/components/motion/MagneticPillLink";
 import SpotlightCard from "@/components/motion/SpotlightCard";
 import { buildLocalizedPath, type Locale } from "@/lib/seoLocales";
@@ -118,7 +120,7 @@ export default function LoginPortalCard({
       )}
 
       <div className="text-center">
-        <span aria-hidden="true" className="mx-auto mb-4 inline-block h-2.5 w-2.5 rotate-45 bg-[var(--accent)]" />
+        <SparkGlyph className="mx-auto mb-4 h-5 w-5 text-[var(--accent)]" />
         <h1 className="font-editorial text-4xl font-semibold text-[var(--ink)]">{copy.title}</h1>
         <p className="mt-2 text-xs leading-relaxed text-[var(--ink-muted)]">{copy.subtitle}</p>
       </div>
@@ -167,7 +169,15 @@ export default function LoginPortalCard({
         </AnimatePresence>
 
         <input required type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder={copy.emailLabel} className={INPUT_CLS} />
-        <input required type="password" minLength={8} value={password} onChange={(e) => setPassword(e.target.value)} placeholder={copy.passwordLabel} className={INPUT_CLS} />
+        <PasswordField
+          required
+          minLength={8}
+          autoComplete={mode === "login" ? "current-password" : "new-password"}
+          value={password}
+          onValueChange={setPassword}
+          placeholder={copy.passwordLabel}
+          className={INPUT_CLS}
+        />
 
         {mode === "login" && (
           <div className="flex justify-end">

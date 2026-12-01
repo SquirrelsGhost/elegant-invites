@@ -4,6 +4,7 @@
 import Link from "next/link";
 import { motion } from "framer-motion";
 import { ArrowUpRight } from "lucide-react";
+import SparkGlyph from "@/components/home/SparkGlyph";
 import SuiteNames from "@/components/home/themes/SuiteNames";
 import type { SuiteFace } from "@/components/home/themes/suiteFaces";
 import TemplateOrnamentSvg from "@/components/invite/TemplateOrnamentSvg";
@@ -71,7 +72,7 @@ export default function HeroDeckCardContent({ suite, locale, active, face, previ
 
       <div className="mx-auto my-5 flex items-center justify-center gap-2">
         <span className="h-px w-8" style={{ backgroundColor: accent, opacity: 0.55 }} />
-        <span className="h-1.5 w-1.5 rotate-45" style={{ backgroundColor: accent }} />
+        <SparkGlyph className="h-2.5 w-2.5" style={{ color: accent }} />
         <span className="h-px w-8" style={{ backgroundColor: accent, opacity: 0.55 }} />
       </div>
 

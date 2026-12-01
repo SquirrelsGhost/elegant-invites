@@ -4,6 +4,7 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { RotateCcw } from "lucide-react";
+import SparkGlyph from "@/components/home/SparkGlyph";
 import WaxSealButton from "@/components/invite/WaxSealButton";
 import type { EnvelopeStyle, InvitationPalette } from "@/types/invite.types";
 
@@ -168,7 +169,7 @@ export default function EnvelopeReveal({
                   className="inline-flex items-center gap-2.5 rounded-full border px-5 py-2.5 text-[11px] font-semibold uppercase tracking-[0.24em] backdrop-blur-xs transition-colors group-hover:bg-white/5"
                   style={{ borderColor: `${palette.accent}77`, color: "#FAF5EB" }}
                 >
-                  <span className="h-1.5 w-1.5 rotate-45" style={{ backgroundColor: palette.accent }} />
+                  <SparkGlyph className="h-2.5 w-2.5" style={{ color: palette.accent }} />
                   {tapToOpenLabel}
                 </span>
               </div>

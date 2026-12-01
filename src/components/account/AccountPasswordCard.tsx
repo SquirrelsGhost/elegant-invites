@@ -3,6 +3,7 @@
 
 import { useState, type FormEvent } from "react";
 import { Lock } from "lucide-react";
+import PasswordField from "@/components/auth/PasswordField";
 import type { ITranslation } from "@/translations/ITranslation";
 
 interface AccountPasswordCardProps {
@@ -50,8 +51,8 @@ export default function AccountPasswordCard({ copy }: AccountPasswordCardProps) 
         <h2 className="font-editorial text-2xl font-semibold text-[var(--ink)]">{copy.passwordTitle}</h2>
       </div>
       <div className="grid gap-3 sm:grid-cols-2">
-        <input required type="password" value={currentPassword} onChange={(e) => setCurrentPassword(e.target.value)} placeholder={copy.currentPassword} className={INPUT_CLS} />
-        <input required type="password" minLength={8} value={newPassword} onChange={(e) => setNewPassword(e.target.value)} placeholder={copy.newPassword} className={INPUT_CLS} />
+        <PasswordField required autoComplete="current-password" value={currentPassword} onValueChange={setCurrentPassword} placeholder={copy.currentPassword} className={INPUT_CLS} />
+        <PasswordField required minLength={8} autoComplete="new-password" value={newPassword} onValueChange={setNewPassword} placeholder={copy.newPassword} className={INPUT_CLS} />
       </div>
       {message && (
         <p className={`text-xs font-medium ${message.ok ? "text-emerald-600 dark:text-emerald-400" : "text-red-600 dark:text-red-400"}`}>

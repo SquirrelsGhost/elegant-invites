@@ -3,6 +3,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
+import SparkGlyph from "@/components/home/SparkGlyph";
 import SpotlightCard from "@/components/motion/SpotlightCard";
 import StudioEditorForm from "@/components/studio/StudioEditorForm";
 import StudioExtrasPanel from "@/components/studio/StudioExtrasPanel";
@@ -172,7 +173,7 @@ export default function StudioWorkspace({
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div>
             <p className="inline-flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.22em] text-[var(--accent)]">
-              <span aria-hidden="true" className="h-1.5 w-1.5 rotate-45 bg-[var(--accent)]" />
+              <SparkGlyph className="h-2.5 w-2.5 text-[var(--accent)]" />
               {userName}
             </p>
             <h1 className="font-editorial mt-1.5 text-3xl font-semibold text-[var(--ink)] sm:text-4xl">{copy.title}</h1>

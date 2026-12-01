@@ -40,7 +40,7 @@ export default function TemplateOrnamentSvg({
         <svg viewBox="0 0 120 44" fill="none" className={animCls} aria-hidden="true">
           <path d="M16 35h88M34 35V22a26 26 0 0 1 52 0v13" stroke={accent} strokeWidth="1.1" />
           <path d="M40 35V22.5a20 20 0 0 1 40 0V35" stroke={accent} strokeWidth="0.7" opacity="0.6" />
-          <rect x="57.5" y="7.5" width="5" height="5" transform="rotate(45 60 10)" fill={accent} />
+          <path d="M60 6.5Q60 10 63.5 10Q60 10 60 13.5Q60 10 56.5 10Q60 10 60 6.5Z" fill={accent} />
         </svg>
       );
     case "starburst":
@@ -85,8 +85,7 @@ export default function TemplateOrnamentSvg({
       return (
         <svg viewBox="0 0 120 44" fill="none" className={animCls} aria-hidden="true">
           <path d="M16 22h34M70 22h34" stroke={accent} strokeWidth="0.95" opacity="0.7" />
-          <rect x="56.5" y="18.5" width="7" height="7" transform="rotate(45 60 22)" stroke={accent} strokeWidth="1.05" />
-          <circle cx="60" cy="22" r="1.7" fill={accent} />
+          <path d="M60 14.5Q60 22 67.5 22Q60 22 60 29.5Q60 22 52.5 22Q60 22 60 14.5Z" fill={accent} />
         </svg>
       );
   }

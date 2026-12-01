@@ -4,6 +4,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { CheckCircle2, AlertTriangle } from "lucide-react";
+import SparkGlyph from "@/components/home/SparkGlyph";
 import SpotlightCard from "@/components/motion/SpotlightCard";
 import { buildLocalizedPath, type Locale } from "@/lib/seoLocales";
 import type { ITranslation } from "@/translations/ITranslation";
@@ -37,7 +38,7 @@ export default function VerifyEmailCard({ token, copy, locale }: VerifyEmailCard
 
   return (
     <SpotlightCard className="mx-auto max-w-md" coreClassName="p-8 sm:p-10 text-center">
-      <span aria-hidden="true" className="mx-auto mb-4 inline-block h-2.5 w-2.5 rotate-45 bg-[var(--accent)]" />
+      <SparkGlyph className="mx-auto mb-4 h-5 w-5 text-[var(--accent)]" />
       <h1 className="font-editorial text-3xl font-semibold text-[var(--ink)]">{copy.verifyTitle}</h1>
 
       <div className="mt-6 space-y-5">

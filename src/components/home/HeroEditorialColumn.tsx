@@ -2,6 +2,7 @@
 "use client";
 
 import { motion, useScroll, useTransform, type Variants } from "framer-motion";
+import SparkGlyph from "@/components/home/SparkGlyph";
 import MagneticPillLink from "@/components/motion/MagneticPillLink";
 import SplitRevealText from "@/components/motion/SplitRevealText";
 import { buildLocalizedPath, type Locale } from "@/lib/seoLocales";
@@ -42,7 +43,7 @@ export default function HeroEditorialColumn({ locale, copy }: HeroEditorialColum
         transition={{ duration: 1.1, ease: EDITORIAL_EASE }}
         className="inline-flex items-center gap-2.5 rounded-full border border-[var(--border)] bg-[var(--surface)]/90 px-4 py-1.5 shadow-xs"
       >
-        <span aria-hidden="true" className="hx-diamond-pulse h-1.5 w-1.5 rotate-45 bg-[var(--accent)]" />
+        <SparkGlyph className="hx-diamond-pulse h-2.5 w-2.5 text-[var(--accent)]" />
         <span className="text-[11px] font-semibold uppercase tracking-[0.2em] text-[var(--accent)]">
           {copy.eyebrow}
         </span>
@@ -84,7 +85,7 @@ export default function HeroEditorialColumn({ locale, copy }: HeroEditorialColum
         <div className="mt-8 flex flex-wrap items-center gap-x-4 gap-y-2 text-xs font-medium tracking-wide text-[var(--ink-muted)]">
           {trustParts.map((part, i) => (
             <motion.span key={part} variants={RISE} className="inline-flex items-center gap-4">
-              {i > 0 && <span aria-hidden="true" className="h-1 w-1 rotate-45 bg-[var(--accent)]/70" />}
+              {i > 0 && <SparkGlyph className="h-2 w-2 text-[var(--accent)]/75" />}
               <span>{part}</span>
             </motion.span>
           ))}

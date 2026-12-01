@@ -4,6 +4,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { motion } from "framer-motion";
+import SparkGlyph from "@/components/home/SparkGlyph";
 import EnvelopeReveal from "@/components/invite/EnvelopeReveal";
 import EventActionStrip from "@/components/invite/EventActionStrip";
 import EventTimelineSection from "@/components/invite/EventTimelineSection";
@@ -158,7 +159,7 @@ export default function LuxuryInviteExperience({
 
             <div className="mx-auto my-6 flex items-center justify-center gap-2.5">
               <span className="h-px w-10" style={{ backgroundColor: `${p.accent}88` }} />
-              <span className="h-1.5 w-1.5 rotate-45" style={{ backgroundColor: p.accent }} />
+              <SparkGlyph className="h-2.5 w-2.5" style={{ color: p.accent }} />
               <span className="h-px w-10" style={{ backgroundColor: `${p.accent}88` }} />
             </div>
 
