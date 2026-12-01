@@ -6,6 +6,7 @@ import SparkGlyph from "@/components/home/SparkGlyph";
 import MagneticPillLink from "@/components/motion/MagneticPillLink";
 import SplitRevealText from "@/components/motion/SplitRevealText";
 import { buildLocalizedPath, type Locale } from "@/lib/seoLocales";
+import { useIsDesktop } from "@/lib/useIsDesktop";
 import type { ITranslation } from "@/translations/ITranslation";
 
 interface HeroEditorialColumnProps {
@@ -32,24 +33,25 @@ const POP: Variants = {
 
 export default function HeroEditorialColumn({ locale, copy }: HeroEditorialColumnProps) {
   const trustParts = copy.trustLine.split("·").map((s) => s.trim()).filter(Boolean);
+  const isDesktop = useIsDesktop();
   const { scrollY } = useScroll();
   const driftY = useTransform(scrollY, [0, 700], [0, 56]);
 
   return (
-    <motion.div className="lg:col-span-7" style={{ y: driftY }}>
+    <motion.div className="min-w-0 lg:col-span-7" style={isDesktop ? { y: driftY } : undefined}>
       <motion.div
         initial={{ opacity: 0, x: -18, clipPath: "inset(0 100% 0 0 round 999px)" }}
         animate={{ opacity: 1, x: 0, clipPath: "inset(0 0% 0 0 round 999px)" }}
         transition={{ duration: 1.1, ease: EDITORIAL_EASE }}
-        className="inline-flex items-center gap-2.5 rounded-full border border-[var(--border)] bg-[var(--surface)]/90 px-4 py-1.5 shadow-xs"
+        className="inline-flex max-w-full items-center gap-2 rounded-full border border-[var(--border)] bg-[var(--surface)]/90 px-3.5 py-1.5 shadow-xs sm:gap-2.5 sm:px-4"
       >
-        <SparkGlyph className="hx-diamond-pulse h-2.5 w-2.5 text-[var(--accent)]" />
-        <span className="text-[11px] font-semibold uppercase tracking-[0.2em] text-[var(--accent)]">
+        <SparkGlyph className="hx-diamond-pulse h-2.5 w-2.5 shrink-0 text-[var(--accent)]" />
+        <span className="truncate text-[10px] font-semibold uppercase tracking-[0.16em] text-[var(--accent)] sm:text-[11px] sm:tracking-[0.2em]">
           {copy.eyebrow}
         </span>
       </motion.div>
 
-      <h1 className="font-editorial mt-7 text-5xl font-semibold leading-[1.03] tracking-[-0.02em] text-[var(--ink)] sm:text-6xl lg:text-[4.6rem]">
+      <h1 className="font-editorial mt-5 text-[2.35rem] font-semibold leading-[1.06] tracking-[-0.02em] text-[var(--ink)] sm:mt-7 sm:text-6xl lg:text-[4.6rem]">
         <SplitRevealText text={copy.title} trigger="mount" delay={0.2} stagger={0.07} accentAfterDash />
       </h1>
 
@@ -58,7 +60,7 @@ export default function HeroEditorialColumn({ locale, copy }: HeroEditorialColum
         initial={{ scaleX: 0, opacity: 0 }}
         animate={{ scaleX: 1, opacity: 1 }}
         transition={{ duration: 1.2, delay: 0.85, ease: EDITORIAL_EASE }}
-        className="mt-7 block h-px w-40 origin-left bg-gradient-to-r from-[var(--accent)] via-[var(--accent-soft)] to-transparent"
+        className="mt-5 block h-px w-40 origin-left bg-gradient-to-r from-[var(--accent)] via-[var(--accent-soft)] to-transparent sm:mt-7"
       />
 
       <motion.div variants={STAGE} initial="hidden" animate="shown">
@@ -69,13 +71,13 @@ export default function HeroEditorialColumn({ locale, copy }: HeroEditorialColum
           {copy.subtitle}
         </motion.p>
 
-        <div className="mt-9 flex flex-wrap items-center gap-4">
-          <motion.div variants={POP}>
+        <div className="mt-7 flex flex-col gap-3 sm:mt-9 sm:flex-row sm:flex-wrap sm:items-center sm:gap-4">
+          <motion.div variants={POP} className="w-full sm:w-auto [&>div]:w-full sm:[&>div]:w-auto">
             <MagneticPillLink href={buildLocalizedPath("/templates", locale)} variant="primary">
               {copy.primaryCta}
             </MagneticPillLink>
           </motion.div>
-          <motion.div variants={POP}>
+          <motion.div variants={POP} className="w-full sm:w-auto [&>div]:w-full sm:[&>div]:w-auto">
             <MagneticPillLink href={buildLocalizedPath("/pricing", locale)} variant="secondary" showArrow={false}>
               {copy.secondaryCta}
             </MagneticPillLink>

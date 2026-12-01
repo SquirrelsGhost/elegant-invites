@@ -94,7 +94,7 @@ export default function MagneticPillLink({
       className="inline-block"
     >
       {href ? (
-        <Link href={href} className="inline-flex focus:outline-none">
+        <Link href={href} className="inline-flex w-full focus:outline-none">
           {innerContent}
         </Link>
       ) : (

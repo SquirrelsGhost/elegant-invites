@@ -37,10 +37,10 @@ export default function HeroSection({ locale, copy, previewCta, customizeCta }: 
         />
         <HeroAuroraCanvas />
 
-        <div className="relative mx-auto grid max-w-6xl items-center gap-14 px-5 pb-24 pt-16 lg:grid-cols-12 lg:pb-32 lg:pt-24">
+        <div className="relative mx-auto grid max-w-6xl items-center gap-10 px-4 pb-16 pt-8 sm:px-5 lg:grid-cols-12 lg:gap-14 lg:pb-32 lg:pt-24">
           <HeroEditorialColumn locale={locale} copy={copy} />
 
-          <div className="relative lg:col-span-5">
+          <div className="relative min-w-0 lg:col-span-5">
             <HeroSealHalo className="hx-fade-in absolute left-1/2 top-1/2 h-[135%] w-[135%] max-w-none -translate-x-1/2 -translate-y-1/2 opacity-40" />
             <HeroInteractiveDeck locale={locale} previewCta={previewCta} customizeCta={customizeCta} />
           </div>

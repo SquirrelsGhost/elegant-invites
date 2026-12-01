@@ -8,6 +8,7 @@ import HeroDeckCard from "@/components/home/HeroDeckCard";
 import HeroDeckSlot, { type DeckSlot } from "@/components/home/HeroDeckSlot";
 import { getTemplateBySlug, TEMPLATES_CATALOG } from "@/data/templatesCatalog";
 import type { Locale } from "@/lib/seoLocales";
+import { useIsDesktop } from "@/lib/useIsDesktop";
 
 interface HeroInteractiveDeckProps {
   locale: Locale;
@@ -40,6 +41,7 @@ export default function HeroInteractiveDeck({ locale, previewCta, customizeCta }
   const [paused, setPaused] = useState(false);
   const [dealt, setDealt] = useState(false);
   const reduced = useReducedMotion();
+  const isDesktop = useIsDesktop();
   const { scrollY } = useScroll();
   const liftY = useTransform(scrollY, [0, 700], [0, -64]);
   const lean = useTransform(scrollY, [0, 700], [0, -3]);
@@ -58,7 +60,7 @@ export default function HeroInteractiveDeck({ locale, previewCta, customizeCta }
 
   return (
     <motion.div
-      style={{ y: liftY, rotate: lean }}
+      style={isDesktop ? { y: liftY, rotate: lean } : undefined}
       onPointerEnter={() => setPaused(true)}
       onPointerLeave={() => setPaused(false)}
       onFocusCapture={() => setPaused(true)}
@@ -95,7 +97,7 @@ export default function HeroInteractiveDeck({ locale, previewCta, customizeCta }
         ))}
       </motion.div>
 
-      <div className="relative mx-auto grid max-w-[375px] py-2">
+      <div className="relative mx-auto grid w-full max-w-[320px] py-2 sm:max-w-[375px]">
         {suites.map((suite, i) => {
           const offset = (i - idx + total) % total;
           return (

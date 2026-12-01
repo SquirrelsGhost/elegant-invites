@@ -32,7 +32,7 @@ export default function SiteFooter({ locale, copy }: SiteFooterProps) {
         style={{ background: "radial-gradient(circle, var(--accent) 0%, transparent 70%)" }}
       />
 
-      <div className="relative mx-auto max-w-6xl px-5 py-16 sm:py-20">
+      <div className="relative mx-auto max-w-6xl px-5 pb-28 pt-14 md:py-20">
         <div className="flex flex-col items-center text-center">
           <RevealOnScroll yOffset={12}>
             <TemplateOrnamentSvg style="minimal" accent="var(--accent)" className="h-8 w-24" />

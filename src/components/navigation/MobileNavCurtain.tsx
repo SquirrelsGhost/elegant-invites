@@ -1,11 +1,15 @@
-// Needs Framer Motion state and keyboard listener for the full-screen editorial mobile nav curtain
+// Needs Framer Motion state, body scroll lock, and React portal to escape Fluid Island header backdrop-filter
 "use client";
 
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useState, useSyncExternalStore, type ReactNode } from "react";
+import { createPortal } from "react-dom";
 import Link from "next/link";
 import { AnimatePresence, motion } from "framer-motion";
+import { X } from "lucide-react";
+import BrandSealMark from "@/components/brand/BrandSealMark";
 import SparkGlyph from "@/components/home/SparkGlyph";
 import HeaderAuthAction from "@/components/navigation/HeaderAuthAction";
+import { BRAND_NAME } from "@/lib/constants";
 
 interface NavItem {
   href: string;
@@ -15,6 +19,7 @@ interface NavItem {
 
 interface MobileNavCurtainProps {
   items: readonly NavItem[];
+  homeHref?: string;
   loginHref: string;
   accountHref: string;
   loginLabel: string;
@@ -23,9 +28,11 @@ interface MobileNavCurtainProps {
 }
 
 const EDITORIAL_EASE: [number, number, number, number] = [0.22, 1, 0.36, 1];
+const emptySubscribe = () => () => {};
 
 export default function MobileNavCurtain({
   items,
+  homeHref = "/",
   loginHref,
   accountHref,
   loginLabel,
@@ -33,15 +40,111 @@ export default function MobileNavCurtain({
   languageSwitcherSlot,
 }: MobileNavCurtainProps) {
   const [open, setOpen] = useState(false);
+  const mounted = useSyncExternalStore(emptySubscribe, () => true, () => false);
 
   useEffect(() => {
     if (!open) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === "Escape") setOpen(false);
     };
     window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener("keydown", onKeyDown);
+    };
   }, [open]);
+
+  const overlay = (
+    <AnimatePresence>
+      {open && (
+        <motion.div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Mobile navigation menu"
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0 }}
+          transition={{ duration: 0.28, ease: EDITORIAL_EASE }}
+          className="fixed inset-0 z-[100] flex flex-col justify-between overflow-y-auto bg-[var(--bg)] px-5 pb-[calc(2rem+env(safe-area-inset-bottom))] pt-5"
+        >
+          <div>
+            <div className="flex items-center justify-between border-b border-[var(--border)]/70 pb-4">
+              <Link
+                href={homeHref}
+                onClick={() => setOpen(false)}
+                className="flex items-center gap-2.5 rounded-full"
+              >
+                <BrandSealMark className="h-9 w-9" />
+                <span className="font-editorial text-xl font-semibold tracking-tight text-[var(--ink)]">
+                  {BRAND_NAME}
+                </span>
+              </Link>
+              <button
+                type="button"
+                onClick={() => setOpen(false)}
+                aria-label="Close navigation menu"
+                className="flex h-10 w-10 cursor-pointer items-center justify-center rounded-full border border-[var(--border)] bg-[var(--surface)] text-[var(--ink)] transition-colors hover:border-[var(--accent)]"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            <div className="mt-4 space-y-1">
+              {items.map((item, idx) => (
+                <div key={item.href} className="overflow-hidden">
+                  <motion.div
+                    initial={{ y: 28, opacity: 0 }}
+                    animate={{ y: 0, opacity: 1 }}
+                    exit={{ y: 16, opacity: 0 }}
+                    transition={{ duration: 0.42, delay: 0.04 + idx * 0.05, ease: EDITORIAL_EASE }}
+                  >
+                    <Link
+                      href={item.href}
+                      onClick={() => setOpen(false)}
+                      className="group flex items-center justify-between border-b border-[var(--border)]/70 py-3.5"
+                    >
+                      <span className="font-editorial text-3xl font-medium tracking-tight text-[var(--ink)] sm:text-4xl">
+                        {item.label}
+                      </span>
+                      <SparkGlyph
+                        className={
+                          item.active
+                            ? "h-3.5 w-3.5 text-[var(--accent)]"
+                            : "h-3 w-3 text-[var(--border)] transition-colors group-hover:text-[var(--accent)]"
+                        }
+                      />
+                    </Link>
+                  </motion.div>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          <motion.div
+            initial={{ y: 20, opacity: 0 }}
+            animate={{ y: 0, opacity: 1 }}
+            exit={{ y: 12, opacity: 0 }}
+            transition={{ duration: 0.4, delay: 0.18, ease: EDITORIAL_EASE }}
+            className="space-y-4 pt-6"
+          >
+            <div className="flex justify-center" onClick={() => setOpen(false)}>
+              {languageSwitcherSlot}
+            </div>
+            <HeaderAuthAction
+              loginHref={loginHref}
+              accountHref={accountHref}
+              loginLabel={loginLabel}
+              accountLabel={accountLabel}
+              variant="mobile"
+              onNavigate={() => setOpen(false)}
+            />
+          </motion.div>
+        </motion.div>
+      )}
+    </AnimatePresence>
+  );
 
   return (
     <div className="md:hidden">
@@ -66,65 +169,7 @@ export default function MobileNavCurtain({
         </span>
       </button>
 
-      <AnimatePresence>
-        {open && (
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            transition={{ duration: 0.32, ease: EDITORIAL_EASE }}
-            className="fixed inset-0 z-40 flex flex-col justify-between bg-[var(--bg)]/95 px-6 pb-10 pt-24 backdrop-blur-3xl"
-          >
-            <div className="space-y-2">
-              {items.map((item, idx) => (
-                <div key={item.href} className="overflow-hidden">
-                  <motion.div
-                    initial={{ y: 36, opacity: 0 }}
-                    animate={{ y: 0, opacity: 1 }}
-                    exit={{ y: 20, opacity: 0 }}
-                    transition={{ duration: 0.48, delay: 0.05 + idx * 0.06, ease: EDITORIAL_EASE }}
-                  >
-                    <Link
-                      href={item.href}
-                      onClick={() => setOpen(false)}
-                      className="group flex items-center justify-between border-b border-[var(--border)]/70 py-4"
-                    >
-                      <span className="font-editorial text-4xl font-medium tracking-tight text-[var(--ink)]">
-                        {item.label}
-                      </span>
-                      <SparkGlyph
-                        className={
-                          item.active
-                            ? "h-3.5 w-3.5 text-[var(--accent)]"
-                            : "h-3 w-3 text-[var(--border)] transition-colors group-hover:text-[var(--accent)]"
-                        }
-                      />
-                    </Link>
-                  </motion.div>
-                </div>
-              ))}
-            </div>
-
-            <motion.div
-              initial={{ y: 24, opacity: 0 }}
-              animate={{ y: 0, opacity: 1 }}
-              exit={{ y: 16, opacity: 0 }}
-              transition={{ duration: 0.45, delay: 0.22, ease: EDITORIAL_EASE }}
-              className="space-y-4"
-            >
-              <div className="flex justify-center">{languageSwitcherSlot}</div>
-              <HeaderAuthAction
-                loginHref={loginHref}
-                accountHref={accountHref}
-                loginLabel={loginLabel}
-                accountLabel={accountLabel}
-                variant="mobile"
-                onNavigate={() => setOpen(false)}
-              />
-            </motion.div>
-          </motion.div>
-        )}
-      </AnimatePresence>
+      {mounted ? createPortal(overlay, document.body) : null}
     </div>
   );
 }
