@@ -25,9 +25,9 @@ export async function POST(req: NextRequest): Promise<Response> {
     if (account.emailVerifiedAt) return ok({ sent: true, alreadyVerified: true });
 
     const locale = await TranslationService.GetUserLocale();
-    const token = await AuthTokenService.createToken(account.id, "verify_email");
+    const { token, code } = await AuthTokenService.createVerificationPair(account.id);
     const verifyUrl = `${resolveTrustedOrigin(req)}${buildLocalizedPath("/verify-email", locale)}?token=${encodeURIComponent(token)}`;
-    const sent = await MailService.sendVerificationEmail({ to: account.email, name: account.name, verifyUrl });
+    const sent = await MailService.sendVerificationEmail({ to: account.email, name: account.name, verifyUrl, code });
     return ok({ sent, alreadyVerified: false });
   } catch (error) {
     console.error("[POST /api/auth/resend-verification]", error);

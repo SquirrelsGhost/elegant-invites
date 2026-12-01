@@ -5,13 +5,16 @@ import { useEffect, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { AnimatePresence, motion } from "framer-motion";
 import { ShieldCheck, Sparkles } from "lucide-react";
-import SparkGlyph from "@/components/home/SparkGlyph";
+import EmailOtpVerifyPanel from "@/components/auth/EmailOtpVerifyPanel";
 import PasswordField from "@/components/auth/PasswordField";
+import VerificationCodeInput, { type VerificationCodeStatus } from "@/components/auth/VerificationCodeInput";
+import SparkGlyph from "@/components/home/SparkGlyph";
 import MagneticPillLink from "@/components/motion/MagneticPillLink";
 import SpotlightCard from "@/components/motion/SpotlightCard";
 import { buildLocalizedPath, type Locale } from "@/lib/seoLocales";
 import { collectDeviceTelemetry } from "@/lib/sicherheit/deviceFingerprintClient";
 import { loeseLoginPoW } from "@/lib/sicherheit/loginPowClient";
+import { getCodeVerifyCopy } from "@/translations/codeVerifyCopy";
 import { getLegalUiCopy } from "@/translations/legalDocsCopy";
 import type { ITranslation } from "@/translations/ITranslation";
 
@@ -39,6 +42,8 @@ export default function LoginPortalCard({
   const [password, setPassword] = useState("");
   const [totpCode, setTotpCode] = useState("");
   const [needsTotp, setNeedsTotp] = useState(false);
+  const [totpStatus, setTotpStatus] = useState<VerificationCodeStatus>("idle");
+  const [pendingVerifyRedirect, setPendingVerifyRedirect] = useState<string | null>(null);
   const [honeypot, setHoneypot] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -46,6 +51,7 @@ export default function LoginPortalCard({
   const [paidEmailHint, setPaidEmailHint] = useState<string | null>(null);
   const [paidTemplateSlug, setPaidTemplateSlug] = useState<string | null>(null);
   const legalUi = getLegalUiCopy(locale);
+  const codeCopy = getCodeVerifyCopy(locale);
 
   useEffect(() => {
     if (!checkoutSessionId) return;
@@ -63,10 +69,11 @@ export default function LoginPortalCard({
     return () => { active = false; };
   }, [checkoutSessionId]);
 
-  async function handleSubmit(e: FormEvent<HTMLFormElement>) {
-    e.preventDefault();
+  async function performAuth(overrideTotp?: string) {
+    const activeTotp = overrideTotp ?? totpCode;
     setBusy(true);
     setError(null);
+    if (needsTotp) setTotpStatus("verifying");
     try {
       const [pow, device] = await Promise.all([loeseLoginPoW(), collectDeviceTelemetry()]);
       const endpoint = mode === "login" ? "/api/auth/session" : "/api/auth/register";
@@ -77,7 +84,7 @@ export default function LoginPortalCard({
           name: mode === "register" ? name : undefined,
           email,
           password,
-          totpCode: needsTotp ? totpCode : undefined,
+          totpCode: needsTotp ? activeTotp : undefined,
           powTs: pow.powTs,
           powNonce: pow.powNonce,
           honeypot,
@@ -91,20 +98,50 @@ export default function LoginPortalCard({
           paidTemplateSlug && redirectTo.includes("/studio") && !redirectTo.includes("template=")
             ? `${redirectTo}${redirectTo.includes("?") ? "&" : "?"}template=${encodeURIComponent(paidTemplateSlug)}`
             : redirectTo;
+        if (mode === "register") {
+          setPendingVerifyRedirect(nextUrl);
+          return;
+        }
+        if (needsTotp) {
+          setTotpStatus("success");
+          setTimeout(() => { window.location.href = nextUrl; }, 550);
+          return;
+        }
         window.location.href = nextUrl;
         return;
       }
       if (json.data?.status === "totp_required") {
         setNeedsTotp(true);
+        setTotpStatus("idle");
         setBusy(false);
         return;
       }
+      if (needsTotp) setTotpStatus("error");
       setError(json.error ?? "Authentication failed.");
     } catch {
+      if (needsTotp) setTotpStatus("error");
       setError("Network error during authentication.");
     } finally {
       setBusy(false);
     }
+  }
+
+  function handleSubmit(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    void performAuth();
+  }
+
+  if (pendingVerifyRedirect) {
+    return (
+      <SpotlightCard className="mx-auto max-w-md" coreClassName="p-8 sm:p-10">
+        <EmailOtpVerifyPanel
+          email={email}
+          locale={locale}
+          onVerified={() => { window.location.href = pendingVerifyRedirect; }}
+          onSkip={() => { window.location.href = pendingVerifyRedirect; }}
+        />
+      </SpotlightCard>
+    );
   }
 
   return (
@@ -189,8 +226,21 @@ export default function LoginPortalCard({
 
         <AnimatePresence initial={false}>
           {needsTotp && (
-            <motion.div key="totp-field" initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: "auto" }} exit={{ opacity: 0, height: 0 }} className="overflow-hidden">
-              <input required value={totpCode} onChange={(e) => setTotpCode(e.target.value)} placeholder={copy.totpLabel} className={INPUT_CLS} />
+            <motion.div key="totp-field" initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: "auto" }} exit={{ opacity: 0, height: 0 }} className="overflow-hidden py-1">
+              <VerificationCodeInput
+                value={totpCode}
+                onChange={(next) => {
+                  setTotpCode(next);
+                  if (totpStatus === "error") {
+                    setTotpStatus("idle");
+                    setError(null);
+                  }
+                }}
+                onComplete={(code) => void performAuth(code)}
+                status={totpStatus}
+                label={codeCopy.totpPrompt}
+                statusText={totpStatus === "verifying" ? codeCopy.verifying : totpStatus === "success" ? codeCopy.verified : null}
+              />
             </motion.div>
           )}
         </AnimatePresence>

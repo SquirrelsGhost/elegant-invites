@@ -57,6 +57,7 @@ const { recordToExperienceData } = await import("../src/lib/inviteUtils.ts");
 const { CustomRequestStore } = await import("../src/services/upsells/CustomRequestStore.ts");
 const { getUpsellCopy } = await import("../src/translations/upsellCopy.ts");
 const { getLegalDocsCopy, getLegalUiCopy } = await import("../src/translations/legalDocsCopy.ts");
+const { getCodeVerifyCopy } = await import("../src/translations/codeVerifyCopy.ts");
 const { POST: checkoutPost } = await import("../src/app/api/checkout/route.ts");
 
 function solveTestPow(ts = Date.now()) {
@@ -906,5 +907,43 @@ describe("Elegant Invites — Pycie Zero-Trust & Multi-Tenant Billing Suite", ()
     assert.equal(noConsentRes.status, 400);
     const noConsentJson = await noConsentRes.json();
     assert.equal(noConsentJson.success, false);
+  });
+
+  it("15. Email 6-digit verification pair: code generation, single-use consume, sibling token invalidation & 12 locales", async () => {
+    const pow = solveTestPow();
+    const reg = await CustomerAuthService.register({
+      name: "OTP Tester",
+      email: "otp-tester@gmail.com",
+      password: "StrongOtpPassword2026!",
+      powTs: pow.powTs,
+      powNonce: pow.powNonce,
+      userAgent: "TestUA",
+      ip: "198.51.100.99",
+    });
+    assert.equal(reg.status, "ok");
+    if (reg.status !== "ok") return;
+
+    const pair = await AuthTokenService.createVerificationPair(reg.userId);
+    assert.match(pair.code, /^\d{6}$/);
+    assert.ok(pair.token.length >= 20);
+
+    // Wrong code rejected, malformed code rejected
+    assert.equal(await AuthTokenService.consumeVerificationCode(reg.userId, "000000"), false);
+    assert.equal(await AuthTokenService.consumeVerificationCode(reg.userId, "12ab56"), false);
+
+    // Valid code succeeds once, replay fails, and sibling link token is invalidated
+    assert.equal(await AuthTokenService.consumeVerificationCode(reg.userId, pair.code), true);
+    assert.equal(await AuthTokenService.consumeVerificationCode(reg.userId, pair.code), false);
+    assert.equal(await AuthTokenService.consumeToken(pair.token, "verify_email"), null);
+
+    // Fresh pair can also be consumed via link token, which invalidates the code
+    const pair2 = await AuthTokenService.createVerificationPair(reg.userId);
+    assert.equal(await AuthTokenService.consumeToken(pair2.token, "verify_email"), reg.userId);
+    assert.equal(await AuthTokenService.consumeVerificationCode(reg.userId, pair2.code), false);
+
+    for (const loc of ALL_LOCALES) {
+      const c = getCodeVerifyCopy(loc);
+      assert.ok(c.title.length > 0 && c.verifying.length > 0 && c.verified.length > 0 && c.totpPrompt.length > 0);
+    }
   });
 });

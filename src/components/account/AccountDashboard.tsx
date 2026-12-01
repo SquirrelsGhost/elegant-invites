@@ -7,7 +7,9 @@ import { useRouter } from "next/navigation";
 import { CheckCircle2, MailWarning } from "lucide-react";
 import AccountOrdersCard from "@/components/account/AccountOrdersCard";
 import AccountPasswordCard from "@/components/account/AccountPasswordCard";
+import EmailOtpVerifyPanel from "@/components/auth/EmailOtpVerifyPanel";
 import { buildLocalizedPath, type Locale } from "@/lib/seoLocales";
+import { getCodeVerifyCopy } from "@/translations/codeVerifyCopy";
 import type { ITranslation } from "@/translations/ITranslation";
 import type { EventPassOrder } from "@/types/billing.types";
 
@@ -35,6 +37,8 @@ export default function AccountDashboard({ userName, locale, copy }: AccountDash
   const [summary, setSummary] = useState<SummaryPayload | null>(null);
   const [signingOut, setSigningOut] = useState(false);
   const [verifyNote, setVerifyNote] = useState<string | null>(null);
+  const [showOtpBox, setShowOtpBox] = useState(false);
+  const codeCopy = getCodeVerifyCopy(locale);
 
   useEffect(() => {
     let active = true;
@@ -62,6 +66,7 @@ export default function AccountDashboard({ userName, locale, copy }: AccountDash
     const res = await fetch("/api/auth/resend-verification", { method: "POST" });
     const json = (await res.json()) as { success?: boolean; error?: string };
     setVerifyNote(json.success ? copy.verifyMailSent : (json.error ?? "Failed to send email."));
+    if (json.success) setShowOtpBox(true);
   }
 
   return (
@@ -73,18 +78,10 @@ export default function AccountDashboard({ userName, locale, copy }: AccountDash
             <p className="mt-2 text-sm text-[var(--ink-muted)]">{copy.subtitle}</p>
           </div>
           <div className="flex flex-wrap items-center gap-2.5">
-            <Link
-              href={buildLocalizedPath("/studio", locale)}
-              className="rounded-full bg-[var(--ink)] px-5 py-2 text-xs font-semibold text-[var(--bg)]"
-            >
+            <Link href={buildLocalizedPath("/studio", locale)} className="rounded-full bg-[var(--ink)] px-5 py-2 text-xs font-semibold text-[var(--bg)]">
               {copy.openStudio}
             </Link>
-            <button
-              type="button"
-              onClick={() => void handleLogout()}
-              disabled={signingOut}
-              className="cursor-pointer rounded-full border border-[var(--border)] px-4 py-2 text-xs font-semibold text-[var(--ink)] hover:border-[var(--accent)]"
-            >
+            <button type="button" onClick={() => void handleLogout()} disabled={signingOut} className="cursor-pointer rounded-full border border-[var(--border)] px-4 py-2 text-xs font-semibold text-[var(--ink)] hover:border-[var(--accent)]">
               {signingOut ? "…" : copy.signOut}
             </button>
           </div>
@@ -108,9 +105,14 @@ export default function AccountDashboard({ userName, locale, copy }: AccountDash
                   <MailWarning className="h-3.5 w-3.5" /> {copy.unverifiedBadge}
                 </div>
                 {summary && (
-                  <button type="button" onClick={() => void handleResend()} className="block cursor-pointer text-[var(--accent)] hover:underline">
-                    {copy.resendVerify}
-                  </button>
+                  <div className="flex flex-wrap gap-3">
+                    <button type="button" onClick={() => setShowOtpBox((v) => !v)} className="cursor-pointer font-semibold text-[var(--accent)] hover:underline">
+                      {codeCopy.enterCodeButton}
+                    </button>
+                    <button type="button" onClick={() => void handleResend()} className="cursor-pointer text-[var(--ink-muted)] hover:underline">
+                      {copy.resendVerify}
+                    </button>
+                  </div>
                 )}
               </div>
             )}
@@ -121,6 +123,20 @@ export default function AccountDashboard({ userName, locale, copy }: AccountDash
           </div>
         </div>
         {verifyNote && <p className="mt-3 text-xs font-medium text-[var(--accent)]">{verifyNote}</p>}
+        {showOtpBox && summary && !summary.user.emailVerifiedAt && (
+          <div className="mt-5 rounded-2xl border border-[var(--border)] bg-[var(--surface-muted)]/60 p-5">
+            <EmailOtpVerifyPanel
+              compact
+              email={summary.user.email}
+              locale={locale}
+              onVerified={() => {
+                setShowOtpBox(false);
+                setVerifyNote(null);
+                setSummary((prev) => (prev ? { ...prev, user: { ...prev.user, emailVerifiedAt: new Date().toISOString() } } : prev));
+              }}
+            />
+          </div>
+        )}
       </div>
 
       <AccountOrdersCard orders={summary?.orders ?? []} copy={copy} />

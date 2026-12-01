@@ -108,14 +108,20 @@ export class MailService {
     });
   }
 
-  static async sendVerificationEmail(params: { to: string; name: string; verifyUrl: string }): Promise<boolean> {
+  static async sendVerificationEmail(params: { to: string; name: string; verifyUrl: string; code?: string }): Promise<boolean> {
+    const cleanCode = params.code?.trim();
+    const spacedCode = cleanCode ? `${cleanCode.slice(0, 3)} ${cleanCode.slice(3)}` : "";
+    const codeHtml = cleanCode
+      ? `<div style="margin:20px 0;padding:16px 20px;border:1px solid #c9a465;border-radius:12px;background:#fffdf9;text-align:center"><p style="margin:0 0 6px;font-size:11px;letter-spacing:0.2em;text-transform:uppercase;color:#9d7a43">Verification Code (15 min)</p><p style="margin:0;font-family:Georgia,serif;font-size:30px;font-weight:700;letter-spacing:0.28em;color:#1b1815">${escapeHtml(spacedCode)}</p></div>`
+      : "";
+    const codeText = cleanCode ? `\n\nYour 6-digit verification code (valid for 15 minutes): ${cleanCode}` : "";
     return MailService.send({
       to: params.to,
-      subject: "Verify your Elegant Invites host account",
-      text: `Hello ${params.name},\n\nPlease verify your email address for Elegant Invites:\n${params.verifyUrl}\n\nThis link expires in 24 hours.`,
+      subject: cleanCode ? `${cleanCode} — Verify your Elegant Invites host account` : "Verify your Elegant Invites host account",
+      text: `Hello ${params.name},${codeText}\n\nOr verify your email address via link:\n${params.verifyUrl}\n\nThis link expires in 24 hours.`,
       html: wrapLuxuryMail(
         "Verify Your Email Address",
-        `<p>Hello ${escapeHtml(params.name)},</p><p>Welcome to Elegant Invites. Please confirm your email address to secure your host workspace.</p><p style="margin-top:18px"><a href="${escapeHtml(params.verifyUrl)}" style="display:inline-block;padding:11px 22px;background:#1b1815;color:#faf7f2;text-decoration:none;border-radius:999px;font-size:13px;font-weight:600">Verify Email Address</a></p><p style="margin-top:16px;font-size:12px;color:#7a7166">This link expires in 24 hours.</p>`,
+        `<p>Hello ${escapeHtml(params.name)},</p><p>Welcome to Elegant Invites. Enter this 6-digit code or click the button below to confirm your email address.</p>${codeHtml}<p style="margin-top:18px"><a href="${escapeHtml(params.verifyUrl)}" style="display:inline-block;padding:11px 22px;background:#1b1815;color:#faf7f2;text-decoration:none;border-radius:999px;font-size:13px;font-weight:600">Verify Email Address</a></p><p style="margin-top:16px;font-size:12px;color:#7a7166">This link expires in 24 hours.</p>`,
       ),
     });
   }

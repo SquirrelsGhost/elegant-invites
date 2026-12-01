@@ -47,9 +47,9 @@ export async function POST(req: NextRequest): Promise<Response> {
 
     try {
       const locale = await TranslationService.GetUserLocale();
-      const token = await AuthTokenService.createToken(result.userId, "verify_email");
+      const { token, code } = await AuthTokenService.createVerificationPair(result.userId);
       const verifyUrl = `${resolveTrustedOrigin(req)}${buildLocalizedPath("/verify-email", locale)}?token=${encodeURIComponent(token)}`;
-      await MailService.sendVerificationEmail({ to: email, name: result.name, verifyUrl });
+      await MailService.sendVerificationEmail({ to: email, name: result.name, verifyUrl, code });
     } catch (mailError) {
       console.error("[POST /api/auth/register] Verification mail failed:", mailError);
     }
