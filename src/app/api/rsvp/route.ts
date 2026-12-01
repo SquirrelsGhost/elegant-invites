@@ -1,3 +1,4 @@
+import { getTemplateBySlug } from "@/data/templatesCatalog";
 import { err, ok } from "@/lib/api";
 import { sanitizeSlug } from "@/lib/inviteUtils";
 import { isPublicInvitePath } from "@/lib/seoLocales";
@@ -22,6 +23,12 @@ export async function POST(req: Request): Promise<Response> {
       return err("Invalid invitation slug.", 400);
     }
 
+    const isDemo = Boolean(getTemplateBySlug(inviteSlug));
+    const inv = isDemo ? null : await InvitationStore.findBySlug(inviteSlug);
+    if (!isDemo && (!inv || !inv.published)) {
+      return err("Invitation not found.", 404);
+    }
+
     const guestName = cleanText(body.guestName, 80);
     if (!guestName || guestName.length < 2) {
       return err("Guest name is required.", 400);
@@ -39,7 +46,6 @@ export async function POST(req: Request): Promise<Response> {
 
     const guestCode = typeof body.guestCode === "string" ? sanitizeSlug(body.guestCode) : "";
     if (guestCode) {
-      const inv = await InvitationStore.findBySlug(inviteSlug);
       const vip = inv?.extras?.guestList?.find((g) => g.code === guestCode);
       if (vip) {
         partySize = Math.min(partySize, Math.max(1, vip.maxGuests));
