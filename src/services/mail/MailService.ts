@@ -49,26 +49,33 @@ async function sendViaSmtp(from: string, input: SendMailInput): Promise<boolean>
   }
 }
 
+async function sendViaMtaKit(from: string, input: SendMailInput): Promise<boolean> {
+  const mtakitKey = process.env.MAILFORGE_API_KEY?.trim();
+  if (!mtakitKey) return false;
+
+  const mtakitBase = (process.env.MAILFORGE_BASE_URL?.trim() || "https://mtakit.com").replace(/\/$/, "");
+  try {
+    const res = await fetch(`${mtakitBase}/api/v1/emails`, {
+      method: "POST",
+      headers: { Authorization: `Bearer ${mtakitKey}`, "Content-Type": "application/json" },
+      body: JSON.stringify({ from, to: [input.to], subject: input.subject, html: input.html, text: input.text }),
+      signal: AbortSignal.timeout(8_000),
+    });
+    if (res.ok) return true;
+    const errText = await res.text().catch(() => "");
+    console.error("[MailService] MTAKit HTTP error:", res.status, errText.slice(0, 240));
+    return false;
+  } catch (err) {
+    console.error("[MailService] MTAKit delivery failed:", err);
+    return false;
+  }
+}
+
 export class MailService {
   static async send(input: SendMailInput): Promise<boolean> {
     const from = process.env.MAIL_FROM?.trim() || "Elegant Invites <contact@elegant-invites.com>";
+    if (await sendViaMtaKit(from, input)) return true;
     if (await sendViaSmtp(from, input)) return true;
-
-    const mtakitKey = process.env.MAILFORGE_API_KEY?.trim();
-    const mtakitBase = (process.env.MAILFORGE_BASE_URL?.trim() || "https://mtakit.com").replace(/\/$/, "");
-    if (mtakitKey) {
-      try {
-        const res = await fetch(`${mtakitBase}/api/v1/send`, {
-          method: "POST",
-          headers: { Authorization: `Bearer ${mtakitKey}`, "Content-Type": "application/json" },
-          body: JSON.stringify({ from, to: input.to, subject: input.subject, html: input.html, text: input.text }),
-          signal: AbortSignal.timeout(8_000),
-        });
-        if (res.ok) return true;
-      } catch (err) {
-        console.error("[MailService] MTAKit delivery failed:", err);
-      }
-    }
 
     const resendKey = process.env.RESEND_API_KEY?.trim();
     if (resendKey) {
