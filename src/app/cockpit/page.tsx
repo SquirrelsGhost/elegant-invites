@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import { headers } from "next/headers";
 import CockpitDashboard from "@/components/cockpit/CockpitDashboard";
-import SiteFooter from "@/components/footer/SiteFooter";
 import SiteHeader from "@/components/navigation/SiteHeader";
 import { MetaTagService } from "@/services/MetaTagService";
 import { TranslationService } from "@/services/TranslationService";
@@ -22,10 +21,9 @@ export default async function CockpitPage() {
   return (
     <>
       <SiteHeader locale={locale} currentPath="/cockpit" nav={t.Nav} />
-      <main className="flex-1 px-5 py-12">
+      <main className="flex-1 px-5 pb-28 pt-10 sm:py-12">
         <CockpitDashboard userName={userName} />
       </main>
-      <SiteFooter locale={locale} copy={t.Footer} />
     </>
   );
 }

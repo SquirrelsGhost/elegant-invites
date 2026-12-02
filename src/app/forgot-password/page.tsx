@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import ForgotPasswordCard from "@/components/auth/ForgotPasswordCard";
-import SiteFooter from "@/components/footer/SiteFooter";
 import SiteHeader from "@/components/navigation/SiteHeader";
 import { MetaTagService } from "@/services/MetaTagService";
 import { TranslationService } from "@/services/TranslationService";
@@ -19,10 +18,9 @@ export default async function ForgotPasswordPage() {
   return (
     <>
       <SiteHeader locale={locale} currentPath="/forgot-password" nav={t.Nav} />
-      <main className="flex-1 px-5 py-16">
+      <main className="flex-1 px-5 pb-28 pt-10 sm:py-16">
         <ForgotPasswordCard copy={t.Auth} locale={locale} />
       </main>
-      <SiteFooter locale={locale} copy={t.Footer} />
     </>
   );
 }

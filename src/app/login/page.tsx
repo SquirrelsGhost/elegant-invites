@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import LoginPortalCard from "@/components/auth/LoginPortalCard";
-import SiteFooter from "@/components/footer/SiteFooter";
 import SiteHeader from "@/components/navigation/SiteHeader";
 import { MetaTagService } from "@/services/MetaTagService";
 import { buildLocalizedPath } from "@/lib/seoLocales";
@@ -25,7 +24,7 @@ export default async function LoginPage(props: PageProps<"/login">) {
   return (
     <>
       <SiteHeader locale={locale} currentPath="/login" nav={t.Nav} />
-      <main className="flex-1 px-5 py-16">
+      <main className="flex-1 px-5 pb-28 pt-10 sm:py-16">
         <LoginPortalCard
           copy={t.Auth}
           locale={locale}
@@ -34,7 +33,6 @@ export default async function LoginPage(props: PageProps<"/login">) {
           checkoutSessionId={checkoutSessionId}
         />
       </main>
-      <SiteFooter locale={locale} copy={t.Footer} />
     </>
   );
 }

@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import { headers } from "next/headers";
-import SiteFooter from "@/components/footer/SiteFooter";
 import SiteHeader from "@/components/navigation/SiteHeader";
 import StudioWorkspace from "@/components/studio/StudioWorkspace";
 import { MetaTagService } from "@/services/MetaTagService";
@@ -29,7 +28,7 @@ export default async function StudioPage(props: PageProps<"/studio">) {
   return (
     <>
       <SiteHeader locale={locale} currentPath="/studio" nav={t.Nav} />
-      <main className="flex-1 px-5 py-10 sm:py-14">
+      <main className="flex-1 px-5 pb-28 pt-8 sm:py-14">
         <StudioWorkspace
           userName={userName}
           locale={locale}
@@ -39,7 +38,6 @@ export default async function StudioPage(props: PageProps<"/studio">) {
           copy={t.Studio}
         />
       </main>
-      <SiteFooter locale={locale} copy={t.Footer} />
     </>
   );
 }
