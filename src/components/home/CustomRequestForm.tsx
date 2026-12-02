@@ -5,6 +5,7 @@ import { useState, type FormEvent } from "react";
 import Link from "next/link";
 import { CheckCircle2, Sparkles } from "lucide-react";
 import SpotlightCard from "@/components/motion/SpotlightCard";
+import LuxurySelect from "@/components/ui/LuxurySelect";
 import { buildLocalizedPath, type Locale } from "@/lib/seoLocales";
 import { getLegalUiCopy } from "@/translations/legalDocsCopy";
 import type { UpsellCopy } from "@/translations/upsellCopy";
@@ -110,11 +111,12 @@ export default function CustomRequestForm({ copy, locale = "EN", packageId, onPa
             <input type="text" name="website" value={website} onChange={(e) => setWebsite(e.target.value)} tabIndex={-1} autoComplete="off" className="hidden" aria-hidden="true" />
             <div>
               <label className={LABEL_CLS}>{copy.packageLabel}</label>
-              <select value={packageId} onChange={(e) => onPackageChange(e.target.value as BespokePackageId)} className={INPUT_CLS}>
-                {PACKAGE_OPTIONS.map((opt) => (
-                  <option key={opt} value={opt}>{copy.packageLabels[opt]}</option>
-                ))}
-              </select>
+              <LuxurySelect
+                value={packageId}
+                ariaLabel={copy.packageLabel}
+                options={PACKAGE_OPTIONS.map((opt) => ({ value: opt, label: copy.packageLabels[opt] }))}
+                onChange={(v) => onPackageChange(v as BespokePackageId)}
+              />
             </div>
             <div className="grid gap-4 sm:grid-cols-2">
               <div>

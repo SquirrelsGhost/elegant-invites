@@ -4,6 +4,7 @@
 import { useState } from "react";
 import { ChevronDown } from "lucide-react";
 import StudioMoreOptionsPanel from "@/components/studio/StudioMoreOptionsPanel";
+import LuxurySelect from "@/components/ui/LuxurySelect";
 import { deriveMonogramFromHosts, formatDateLabelsFromIso, type StudioDraftState } from "@/components/studio/studioDraftHelper";
 import type { StudioFormCopy } from "@/components/studio/studioFormCopy";
 import { sanitizeSlug } from "@/lib/inviteUtils";
@@ -79,24 +80,28 @@ export default function StudioBasicsStep({ draft, formCopy, onUpdate }: StudioBa
       <div className="grid gap-4 sm:grid-cols-2">
         <div>
           <label className={LABEL_CLS}>{formCopy.languageLabel}</label>
-          <select value={draft.locale} onChange={(e) => handleLocaleChange(e.target.value as Locale)} className={INPUT_CLS}>
-            {ALL_LOCALES.map((loc) => (
-              <option key={loc} value={loc}>
-                {loc} — {LOCALE_META[loc].nativeName}
-              </option>
-            ))}
-          </select>
+          <LuxurySelect
+            value={draft.locale}
+            ariaLabel={formCopy.languageLabel}
+            options={ALL_LOCALES.map((loc) => ({ value: loc, label: LOCALE_META[loc].nativeName, badge: loc }))}
+            onChange={(loc) => handleLocaleChange(loc as Locale)}
+          />
         </div>
         <div>
           <label className={LABEL_CLS}>{formCopy.bilingualLabel}</label>
-          <select value={draft.secondaryLocale ?? ""} onChange={(e) => onUpdate({ secondaryLocale: (e.target.value || null) as Locale | null })} className={INPUT_CLS}>
-            <option value="">{formCopy.bilingualNone}</option>
-            {ALL_LOCALES.filter((l) => l !== draft.locale).map((l) => (
-              <option key={l} value={l}>
-                + {l} — {LOCALE_META[l].nativeName}
-              </option>
-            ))}
-          </select>
+          <LuxurySelect
+            value={draft.secondaryLocale ?? ""}
+            ariaLabel={formCopy.bilingualLabel}
+            options={[
+              { value: "", label: formCopy.bilingualNone },
+              ...ALL_LOCALES.filter((l) => l !== draft.locale).map((l) => ({
+                value: l,
+                label: LOCALE_META[l].nativeName,
+                badge: l,
+              })),
+            ]}
+            onChange={(v) => onUpdate({ secondaryLocale: (v || null) as Locale | null })}
+          />
         </div>
       </div>
       <div className="border-t border-[var(--border)] pt-4">

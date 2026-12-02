@@ -2,6 +2,7 @@
 "use client";
 
 import StudioScheduleEditor from "@/components/studio/StudioScheduleEditor";
+import LuxurySelect from "@/components/ui/LuxurySelect";
 import type { StudioDraftState } from "@/components/studio/studioDraftHelper";
 import type { StudioFormCopy } from "@/components/studio/studioFormCopy";
 import { sanitizeSlug } from "@/lib/inviteUtils";
@@ -58,11 +59,16 @@ export default function StudioMoreOptionsPanel({
         </div>
         <div>
           <label className={LABEL_CLS}>{formCopy.envelopeStyleLabel}</label>
-          <select value={draft.envelopeStyle} onChange={(e) => onUpdate({ envelopeStyle: e.target.value as EnvelopeStyle })} className={INPUT_CLS}>
-            <option value="wax-seal">{formCopy.envelopeOptions.wax}</option>
-            <option value="ribbon">{formCopy.envelopeOptions.ribbon}</option>
-            <option value="minimal">{formCopy.envelopeOptions.minimal}</option>
-          </select>
+          <LuxurySelect
+            value={draft.envelopeStyle}
+            ariaLabel={formCopy.envelopeStyleLabel}
+            options={[
+              { value: "wax-seal", label: formCopy.envelopeOptions.wax },
+              { value: "ribbon", label: formCopy.envelopeOptions.ribbon },
+              { value: "minimal", label: formCopy.envelopeOptions.minimal },
+            ]}
+            onChange={(v) => onUpdate({ envelopeStyle: v as EnvelopeStyle })}
+          />
         </div>
       </div>
       <div>

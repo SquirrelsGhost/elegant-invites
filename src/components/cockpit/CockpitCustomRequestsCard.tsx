@@ -3,6 +3,7 @@
 
 import { useState } from "react";
 import { Sparkles } from "lucide-react";
+import LuxurySelect from "@/components/ui/LuxurySelect";
 import type { CustomRequestRecord, CustomRequestStatus } from "@/types/upsell.types";
 
 interface CockpitCustomRequestsCardProps {
@@ -48,16 +49,15 @@ export default function CockpitCustomRequestsCard({ requests, onStatusUpdated }:
                     {r.packageId}
                   </span>
                 </div>
-                <select
+                <LuxurySelect
+                  variant="compact"
+                  align="end"
+                  ariaLabel="Request status"
                   value={r.status}
                   disabled={busyId === r.id}
-                  onChange={(e) => void updateStatus(r.id, e.target.value as CustomRequestStatus)}
-                  className="rounded-full border border-[var(--border)] bg-[var(--surface)] px-3 py-1 text-[11px] font-semibold text-[var(--ink)]"
-                >
-                  {STATUSES.map((s) => (
-                    <option key={s} value={s}>{s}</option>
-                  ))}
-                </select>
+                  options={STATUSES.map((s) => ({ value: s, label: s }))}
+                  onChange={(nextStatus) => void updateStatus(r.id, nextStatus as CustomRequestStatus)}
+                />
               </div>
               <p className="text-[var(--ink-muted)]">
                 {r.email}

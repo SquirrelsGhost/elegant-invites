@@ -9,6 +9,7 @@ import StudioBottomNav from "@/components/studio/StudioBottomNav";
 import StudioEditorForm from "@/components/studio/StudioEditorForm";
 import StudioExtrasPanel from "@/components/studio/StudioExtrasPanel";
 import StudioNavTabs from "@/components/studio/StudioNavTabs";
+import LuxurySelect from "@/components/ui/LuxurySelect";
 import StudioPhonePreview from "@/components/studio/StudioPhonePreview";
 import StudioPhotosPanel from "@/components/studio/StudioPhotosPanel";
 import StudioRsvpPanel from "@/components/studio/StudioRsvpPanel";
@@ -277,10 +278,20 @@ export default function StudioWorkspace({
 
           <div className="flex flex-wrap items-center gap-2.5">
             {invitations.length > 0 && (
-              <select
+              <LuxurySelect
+                variant="pill"
+                ariaLabel="Select invitation"
                 value={draft.id ?? ""}
-                onChange={(e) => {
-                  const found = invitations.find((i) => i.id === e.target.value);
+                options={[
+                  ...(!draft.id ? [{ value: "", label: "Unsaved Draft" }] : []),
+                  ...invitations.map((inv) => ({
+                    value: inv.id,
+                    label: inv.hostsLine,
+                    badge: inv.published ? copy.publishedBadge : copy.draftBadge,
+                  })),
+                ]}
+                onChange={(id) => {
+                  const found = invitations.find((i) => i.id === id);
                   if (found) {
                     setDraft(recordToDraftState(found));
                     setDirty(false);
@@ -288,15 +299,7 @@ export default function StudioWorkspace({
                     restoredRef.current = null;
                   }
                 }}
-                className="rounded-full border border-[var(--border)] bg-[var(--surface)] px-4 py-2 text-xs font-semibold text-[var(--ink)] outline-none focus:border-[var(--accent)]"
-              >
-                {!draft.id && <option value="">Unsaved Draft</option>}
-                {invitations.map((inv) => (
-                  <option key={inv.id} value={inv.id}>
-                    {inv.hostsLine} ({inv.published ? copy.publishedBadge : copy.draftBadge})
-                  </option>
-                ))}
-              </select>
+              />
             )}
             <button
               type="button"
