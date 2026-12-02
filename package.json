@@ -11,7 +11,9 @@
     "typecheck": "tsc --noEmit",
     "test:security": "node --test scripts/verify-zero-trust.mjs",
     "audit": "node scripts/audit-all.mjs",
-    "cockpit:password": "node scripts/hash-cockpit-password.mjs"
+    "cockpit:password": "node scripts/hash-cockpit-password.mjs",
+    "seo:flywheel": "node --use-system-ca scripts/seo-daily-flywheel.mjs",
+    "seo:ping": "node --use-system-ca scripts/seo-ping.mjs"
   },
   "dependencies": {
     "clsx": "^2.1.1",

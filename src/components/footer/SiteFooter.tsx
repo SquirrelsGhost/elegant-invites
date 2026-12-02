@@ -17,6 +17,7 @@ export default function SiteFooter({ locale, copy }: SiteFooterProps) {
   const legalUi = getLegalUiCopy(locale);
   const links = [
     { href: buildLocalizedPath("/templates", locale), label: copy.templates },
+    { href: buildLocalizedPath("/blog", locale), label: "Journal" },
     { href: buildLocalizedPath("/pricing", locale), label: copy.pricing },
     { href: buildLocalizedPath("/legal", locale), label: copy.legal },
     { href: buildLocalizedPath("/privacy", locale), label: copy.privacy },

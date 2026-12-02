@@ -1,4 +1,10 @@
-import { isPublicInviteOgPath, isPublicInvitePath, isPublicInvitePhotosPath, isPublicTemplatePath } from "@/lib/seoLocales";
+import {
+  isPublicBlogPath,
+  isPublicInviteOgPath,
+  isPublicInvitePath,
+  isPublicInvitePhotosPath,
+  isPublicTemplatePath,
+} from "@/lib/seoLocales";
 import type { Permission } from "@/types/permissions.types";
 
 export const ACCOUNT_LOGIN_PATH = "/login";
@@ -30,6 +36,7 @@ const COCKPIT_REQUEST_RE = /^\/api\/cockpit\/requests\/req_[a-f0-9]{16}$/;
 const EXACT_PAGE_POLICIES: Record<string, RoutePolicy> = {
   "/": PUBLIC_PAGE,
   "/templates": PUBLIC_PAGE,
+  "/blog": PUBLIC_PAGE,
   "/pricing": PUBLIC_PAGE,
   "/legal": PUBLIC_PAGE,
   "/privacy": PUBLIC_PAGE,
@@ -38,6 +45,7 @@ const EXACT_PAGE_POLICIES: Record<string, RoutePolicy> = {
   "/robots.txt": PUBLIC_PAGE,
   "/sitemap.xml": PUBLIC_PAGE,
   "/llms.txt": PUBLIC_PAGE,
+  "/elegant-invites-indexnow-key.txt": PUBLIC_PAGE,
   "/manifest.webmanifest": PUBLIC_PAGE,
   "/icon.svg": PUBLIC_PAGE,
   "/login": { kind: "page", zone: "owner", access: "public" },
@@ -79,6 +87,7 @@ export function findPolicy(method: string, rawPathname: string): RoutePolicy | n
     }
     if (
       isPublicTemplatePath(pathname) ||
+      isPublicBlogPath(pathname) ||
       isPublicInvitePath(pathname) ||
       isPublicInvitePhotosPath(pathname) ||
       isPublicInviteOgPath(pathname)

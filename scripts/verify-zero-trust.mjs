@@ -946,4 +946,22 @@ describe("Elegant Invites — Pycie Zero-Trust & Multi-Tenant Billing Suite", ()
       assert.ok(c.title.length > 0 && c.verifying.length > 0 && c.verified.length > 0 && c.totpPrompt.length > 0);
     }
   });
+
+  it("16. Public SEO blog routes and IndexNow key pass routePolicies while traversal/unknown paths are denied 403", async () => {
+    assert.deepEqual(findPolicy("GET", "/blog"), { kind: "page", zone: "public", access: "public" });
+    assert.deepEqual(findPolicy("GET", "/blog/luxury-wedding-rsvp-guide"), {
+      kind: "page",
+      zone: "public",
+      access: "public",
+    });
+    assert.deepEqual(findPolicy("GET", "/elegant-invites-indexnow-key.txt"), {
+      kind: "page",
+      zone: "public",
+      access: "public",
+    });
+    assert.equal(findPolicy("GET", "/blog/../secret"), null);
+    assert.equal(findPolicy("GET", "/unknown-route"), null);
+    const denied = await proxy(new NextRequest("https://elegant-invites.com/unknown-route"));
+    assert.equal(denied.status, 403);
+  });
 });

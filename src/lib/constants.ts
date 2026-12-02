@@ -9,6 +9,7 @@ export const SITE_ORIGIN = (process.env.NEXT_PUBLIC_SITE_URL?.trim() || "https:/
 export const PUBLIC_SITEMAP_PATHS = [
   "/",
   "/templates",
+  "/blog",
   "/pricing",
   "/legal",
   "/privacy",

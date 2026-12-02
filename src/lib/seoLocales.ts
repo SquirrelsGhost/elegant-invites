@@ -49,6 +49,7 @@ const TEMPLATE_SET: ReadonlySet<string> = new Set<string>(TEMPLATE_SLUGS);
 const LOCALIZABLE_PATHS = new Set<string>([
   "/",
   "/templates",
+  "/blog",
   "/pricing",
   "/login",
   "/forgot-password",
@@ -79,6 +80,10 @@ export function isPublicTemplatePath(pathname: string): boolean {
   return TEMPLATE_SET.has(slug);
 }
 
+export function isPublicBlogPath(pathname: string): boolean {
+  return /^\/blog\/[a-z0-9][a-z0-9-]{1,140}$/.test(pathname);
+}
+
 export function isPublicInvitePath(pathname: string): boolean {
   return /^\/i\/[a-z0-9][a-z0-9-]{1,62}[a-z0-9]$/.test(pathname);
 }
@@ -95,6 +100,7 @@ export function isLocalizableStrippedPath(pathname: string): boolean {
   return (
     LOCALIZABLE_PATHS.has(pathname) ||
     isPublicTemplatePath(pathname) ||
+    isPublicBlogPath(pathname) ||
     isPublicInvitePath(pathname) ||
     isPublicInvitePhotosPath(pathname)
   );
