@@ -1,13 +1,77 @@
 {
-  "updatedAt": "2026-12-02T08:51:16.149Z",
+  "updatedAt": "2026-12-06T19:31:40.602Z",
   "source": "elegant-invites-seo-flywheel-v1",
   "templates": {},
   "blog": {
     "sunnet-celebration": [
       "online sünnet davetiyesi hazırlama",
-      "online sünnet davetiyesi"
+      "online sünnet davetiyesi",
+      "sünnet davetiyesi",
+      "sünnet davetiyesi sözleri",
+      "sünnet davetiyesi örnekleri",
+      "sunnet invitations",
+      "carte invitation sunnet",
+      "party invitations near me"
+    ],
+    "digital-wedding-rsvp": [
+      "digital wedding invitation",
+      "digital wedding invitation card",
+      "digital wedding invitation video",
+      "online wedding rsvp",
+      "online wedding rsvp website",
+      "online wedding rsvp free",
+      "wedding seating chart online",
+      "wedding seating chart online free",
+      "wedding seating chart online tool"
+    ],
+    "kina-henna-night": [
+      "henna night invitation",
+      "henna night invitation card",
+      "henna night invitation template",
+      "kina gecesi davetiyesi",
+      "kına gecesi davetiyesi",
+      "kına gecesi davetiye örnekleri",
+      "turkish wedding invitation",
+      "turkish wedding invitation card",
+      "turkish wedding invitation templates"
+    ],
+    "qr-guest-photo-wall": [
+      "wedding qr code photos",
+      "wedding qr code photos free",
+      "wedding qr code photos app",
+      "wedding guest photo upload free",
+      "wedding guest photo upload",
+      "wedding guest photo upload free online",
+      "qr wedding photo album",
+      "wedding qr photo album sign",
+      "qr code wedding photo album"
+    ],
+    "one-time-pass-pricing": [
+      "digital wedding invite cost",
+      "online wedding invitations cost",
+      "digital wedding invitation price",
+      "multilingual wedding website",
+      "bilingual wedding website",
+      "international wedding websites"
     ]
   },
-  "ctrBoosts": {},
-  "cannibalization": []
+  "ctrBoosts": {
+    "/": {
+      "topQuery": "elegant invites",
+      "impressions": 10,
+      "clicks": 0,
+      "ctr": 0,
+      "position": 14.6
+    }
+  },
+  "cannibalization": [
+    {
+      "query": "elegant invite",
+      "pages": [
+        "https://elegant-invites.com/",
+        "https://elegant-invites.com/templates"
+      ],
+      "impressions": 5
+    }
+  ]
 }

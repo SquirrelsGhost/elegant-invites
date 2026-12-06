@@ -6,7 +6,7 @@ import { DEFAULT_LOCALE, INDEXED_SEO_LANGS, buildHreflangLanguages, localizedUrl
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   "use cache";
-  cacheLife("days");
+  cacheLife("minutes");
   const now = new Date();
   const templatePaths = TEMPLATE_SLUGS.map((slug) => `/templates/${slug}`);
   const allPaths = [...PUBLIC_SITEMAP_PATHS, ...templatePaths];

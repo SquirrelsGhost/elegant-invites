@@ -142,10 +142,12 @@ const nextConfig: NextConfig = {
       { source: "/datenschutz", destination: "/privacy", permanent: true },
       { source: "/agb", destination: "/terms", permanent: true },
       { source: "/gizlilik", destination: "/privacy", permanent: true },
+      { source: "/category/:slug", destination: "/templates", permanent: true },
       { source: `/:lang(${foreignPattern})/impressum`, destination: "/:lang/legal", permanent: true },
       { source: `/:lang(${foreignPattern})/datenschutz`, destination: "/:lang/privacy", permanent: true },
       { source: `/:lang(${foreignPattern})/agb`, destination: "/:lang/terms", permanent: true },
       { source: `/:lang(${foreignPattern})/gizlilik`, destination: "/:lang/privacy", permanent: true },
+      { source: `/:lang(${foreignPattern})/category/:slug`, destination: "/:lang/templates", permanent: true },
     ];
   },
 };

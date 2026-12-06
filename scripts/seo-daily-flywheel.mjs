@@ -13,29 +13,29 @@ mkdirSync(DATA_DIR, { recursive: true });
 
 const PILLAR_SEEDS = {
   "digital-wedding-rsvp": [
-    "digital wedding invitation with live rsvp",
-    "online wedding invitation seating chart lookup",
-    "luxury digital wedding invite no subscription",
+    "digital wedding invitation",
+    "online wedding rsvp",
+    "wedding seating chart online",
   ],
   "kina-henna-night": [
-    "digital henna night kina invitation",
-    "bilingual turkish english wedding invitation",
-    "online kina gecesi davetiye",
+    "henna night invitation",
+    "kina gecesi davetiye",
+    "turkish wedding invitation",
   ],
   "sunnet-celebration": [
-    "digital sunnet invitation card online rsvp",
+    "sunnet davetiyesi",
     "online sunnet davetiyesi",
-    "luxury sunnet celebration digital invite",
+    "sunnet invitation",
   ],
   "qr-guest-photo-wall": [
-    "wedding guest photo wall qr code",
-    "collect wedding guest photos without app",
-    "qr code wedding photo album live",
+    "wedding qr code photos",
+    "wedding guest photo upload",
+    "qr wedding photo album",
   ],
   "one-time-pass-pricing": [
-    "digital wedding invitation one time payment",
-    "wedding website without monthly subscription",
-    "multilingual digital invitation rtl arabic",
+    "wedding website no subscription",
+    "digital wedding invite cost",
+    "multilingual wedding website",
   ],
 };
 
